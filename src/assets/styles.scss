@@ -21,3 +21,17 @@
     padding: 3rem 0;
     color: var(--p-text-muted-color);
 }
+
+@media (max-width: 767px) {
+    .p-datatable th.desktop-only-column,
+    .p-datatable td.desktop-only-column {
+        display: none !important;
+    }
+}
+
+@media (min-width: 768px) {
+    .p-datatable th.desktop-only-column,
+    .p-datatable td.desktop-only-column {
+        display: table-cell !important;
+    }
+}

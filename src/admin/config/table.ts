@@ -14,6 +14,6 @@ export const tableDefaults = {
 
 /** Spalten, die auf kleinen Displays ausgeblendet werden */
 export const desktopOnlyColumn = {
-    headerClass: 'hidden md:table-cell',
-    bodyClass: 'hidden md:table-cell'
+    headerClass: 'desktop-only-column',
+    bodyClass: 'desktop-only-column'
 }

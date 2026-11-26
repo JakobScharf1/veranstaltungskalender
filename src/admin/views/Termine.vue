@@ -73,7 +73,7 @@ function onDeleteSelected(): void {
         >
             <template #empty>Keine Termine vorhanden.</template>
 
-            <Column selection-mode="multiple" class="w-12" />
+            <Column selection-mode="multiple" />
 
             <Column header="Datum">
                 <template #body="{ data }: { data: Termin }">{{ formatTerminRange(data) }}</template>
