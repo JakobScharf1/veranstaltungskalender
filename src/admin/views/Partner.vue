@@ -38,7 +38,17 @@ function namensListe(eintraege: { bezeichnung: string }[]): string {
 
 <template>
     <AdminListCard titel="Partner" create-label="Neuer Partner" @create="openCreate">
-        <DataTable :value="partnerStore.items" :loading="partnerStore.loading" v-bind="tableDefaults">
+        <DataTable
+            v-bind="tableDefaults"
+            :value="partnerStore.items"
+            :loading="partnerStore.loading"
+            :lazy="true"
+            :first="partnerStore.first"
+            :rows="partnerStore.rows"
+            :rows-per-page-options="partnerStore.rowsPerPageOptions"
+            :total-records="partnerStore.totalRecords"
+            @page="run(() => partnerStore.loadPage($event.first, $event.rows))"
+        >
             <template #empty>Keine Partner vorhanden.</template>
 
             <Column field="name" header="Name" />

@@ -31,7 +31,17 @@ function onDelete(item: Kategorie): void {
 
 <template>
     <AdminListCard titel="Kategorien" create-label="Neue Kategorie" @create="openCreate">
-        <DataTable :value="kategorienStore.items" :loading="kategorienStore.loading" v-bind="tableDefaults">
+        <DataTable
+            v-bind="tableDefaults"
+            :value="kategorienStore.items"
+            :loading="kategorienStore.loading"
+            :lazy="true"
+            :first="kategorienStore.first"
+            :rows="kategorienStore.rows"
+            :rows-per-page-options="kategorienStore.rowsPerPageOptions"
+            :total-records="kategorienStore.totalRecords"
+            @page="run(() => kategorienStore.loadPage($event.first, $event.rows))"
+        >
             <template #empty>Keine Kategorien vorhanden.</template>
 
             <Column field="name" header="Name" />

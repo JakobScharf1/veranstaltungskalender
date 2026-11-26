@@ -35,25 +35,48 @@
                     <p class="text-center py-4">Keine Veranstaltungen gefunden.</p>
                 </template>
             </DataView>
+            <Paginator
+                v-if="!loading && !fehler && meta.total > 0"
+                :first="first"
+                :rows="rows"
+                :total-records="meta.total"
+                :rows-per-page-options="pageSizeOptions"
+                @page="onPage"
+            />
         </template>
     </Card>
 </template>
 
 <script setup lang="ts">
+import { DEFAULT_PAGE_SIZE, getPageSizeOptions } from '@/constants/pagination'
 import FilterBar from '@/frontend/components/FilterBar.vue'
 import TerminCard from '@/frontend/components/TerminCard.vue'
 import { terminService } from '@/services/resources'
-import type { Termin, TerminFilter, TerminQuery } from '@/types'
+import type { ResourceCollectionMeta, Termin, TerminFilter, TerminQuery } from '@/types'
 import { getMonthRange } from '@/utils/date'
 import { computed, onMounted, ref, watch } from 'vue'
 
 const heute = new Date()
 
 const termine = ref<Termin[]>([])
+const meta = ref<ResourceCollectionMeta>({
+    current_page: 1,
+    from: null,
+    last_page: 1,
+    per_page: DEFAULT_PAGE_SIZE,
+    to: null,
+    total: 0
+})
 const loading = ref(true)
 const fehler = ref(false)
 const filter = ref<TerminFilter>({})
 const selectedMonth = ref(new Date(heute.getFullYear(), heute.getMonth(), 1))
+const first = computed(() => {
+    const firstRecord = meta.value.from ?? (meta.value.current_page - 1) * meta.value.per_page + 1
+    return Math.max(firstRecord - 1, 0)
+})
+const rows = computed(() => meta.value.per_page)
+const pageSizeOptions = computed(() => getPageSizeOptions(rows.value))
 
 const monthLabel = computed(() => selectedMonth.value.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }))
 
@@ -80,12 +103,14 @@ function buildQuery(): TerminQuery {
     }
 }
 
-async function loadTermine(): Promise<void> {
+async function loadTermine(page = meta.value.current_page, perPage = meta.value.per_page): Promise<void> {
     loading.value = true
     fehler.value = false
 
     try {
-        termine.value = await terminService.getAll(buildQuery())
+        const response = await terminService.getAll({ ...buildQuery(), page, per_page: perPage })
+        termine.value = response.data
+        meta.value = response.meta
     } catch {
         fehler.value = true
         termine.value = []
@@ -94,12 +119,17 @@ async function loadTermine(): Promise<void> {
     }
 }
 
+function onPage(event: { first: number; rows: number }): void {
+    const page = Math.floor(event.first / event.rows) + 1
+    void loadTermine(page, event.rows)
+}
+
 onMounted(() => {
-    void loadTermine()
+    void loadTermine(1, DEFAULT_PAGE_SIZE)
 })
 
 watch([selectedMonth, filter], () => {
-    void loadTermine()
+    void loadTermine(1, meta.value.per_page)
 })
 </script>
 

@@ -59,7 +59,18 @@ function onDeleteSelected(): void {
             </template>
         </Toolbar>
 
-        <DataTable v-model:selection="selectedTermine" :value="termineStore.items" :loading="termineStore.loading" v-bind="tableDefaults">
+        <DataTable
+            v-bind="tableDefaults"
+            v-model:selection="selectedTermine"
+            :value="termineStore.items"
+            :loading="termineStore.loading"
+            :lazy="true"
+            :first="termineStore.first"
+            :rows="termineStore.rows"
+            :rows-per-page-options="termineStore.rowsPerPageOptions"
+            :total-records="termineStore.totalRecords"
+            @page="run(() => termineStore.loadPage($event.first, $event.rows))"
+        >
             <template #empty>Keine Termine vorhanden.</template>
 
             <Column selection-mode="multiple" class="w-12" />

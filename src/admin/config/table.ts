@@ -1,9 +1,11 @@
+import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '@/constants/pagination'
+
 /** Einheitliche DataTable-Konfiguration der Verwaltung (per v-bind eingebunden). */
 export const tableDefaults = {
     dataKey: 'id',
     paginator: true,
-    rows: 10,
-    rowsPerPageOptions: [10, 25, 50],
+    rows: DEFAULT_PAGE_SIZE,
+    rowsPerPageOptions: PAGE_SIZE_OPTIONS,
     paginatorTemplate: 'FirstPageLink PrevPageLink CurrentPageReport NextPageLink LastPageLink RowsPerPageDropdown',
     currentPageReportTemplate: '{first}–{last} von {totalRecords}',
     scrollable: true,

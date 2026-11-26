@@ -49,7 +49,17 @@ function onSaveTermin(form: TerminForm): void {
 
 <template>
     <AdminListCard titel="Veranstaltungen" create-label="Neue Veranstaltung" @create="openCreateEreignis">
-        <DataTable :value="ereignisseStore.items" :loading="ereignisseStore.loading" v-bind="tableDefaults">
+        <DataTable
+            v-bind="tableDefaults"
+            :value="ereignisseStore.items"
+            :loading="ereignisseStore.loading"
+            :lazy="true"
+            :first="ereignisseStore.first"
+            :rows="ereignisseStore.rows"
+            :rows-per-page-options="ereignisseStore.rowsPerPageOptions"
+            :total-records="ereignisseStore.totalRecords"
+            @page="run(() => ereignisseStore.loadPage($event.first, $event.rows))"
+        >
             <template #empty>Keine Veranstaltungen vorhanden.</template>
 
             <Column header="Titel">

@@ -109,6 +109,7 @@
 
 <script setup lang="ts">
 import { ApiError } from '@/services/api/ApiError'
+import { fetchAllResourceItems } from '@/services/api/resourceService'
 import { terminService } from '@/services/resources'
 import type { Termin } from '@/types'
 import { formatTerminRange } from '@/utils/date'
@@ -136,7 +137,7 @@ function detailLink(item: Termin): string {
 
 async function loadRelatedTermine(selected: Termin): Promise<void> {
     try {
-        const termine = await terminService.getAll({ veranstaltung: selected.veranstaltung.id })
+        const termine = await fetchAllResourceItems(terminService.getAll, { veranstaltung: selected.veranstaltung.id })
         relatedTermine.value = termine.filter((item) => item.id !== selected.id)
     } catch {
         relatedTermine.value = []

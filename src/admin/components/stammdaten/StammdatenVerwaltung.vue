@@ -43,7 +43,17 @@ function formatAdresse(item: Stammdaten): string {
 
 <template>
     <AdminListCard :titel="titel" :create-label="`Neuer ${einzahl}`" @create="openCreate">
-        <DataTable :value="store.items" :loading="store.loading" v-bind="tableDefaults">
+        <DataTable
+            v-bind="tableDefaults"
+            :value="store.items"
+            :loading="store.loading"
+            :lazy="true"
+            :first="store.first"
+            :rows="store.rows"
+            :rows-per-page-options="store.rowsPerPageOptions"
+            :total-records="store.totalRecords"
+            @page="run(() => store.loadPage($event.first, $event.rows))"
+        >
             <template #empty>Keine {{ titel }} vorhanden.</template>
 
             <Column header="Bezeichnung">
