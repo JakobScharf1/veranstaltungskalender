@@ -2,7 +2,7 @@ import type { CurrentUser, LoginResponse, PasswortPayload, ProfilPayload, Verifi
 import { apiClient } from './api/client'
 
 export const authService = {
-    login: (username: string, password: string): Promise<LoginResponse> => apiClient.post<LoginResponse>('/login', undefined, { username, password }),
+    login: (username: string, password: string): Promise<LoginResponse> => apiClient.post<LoginResponse>('/login', { username, password }),
 
     logout: (): Promise<void> => apiClient.post('/logout'),
 
