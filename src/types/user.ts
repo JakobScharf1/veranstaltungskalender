@@ -7,7 +7,7 @@ export type User = {
     admin: boolean
 }
 
-/** Body für POST /users (nur Superadmin) */
+/** Body für POST /users (nur Admin) */
 export type UserCreatePayload = {
     username: string
     email: string

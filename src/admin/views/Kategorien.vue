@@ -5,7 +5,7 @@ import KategorieDialog from '@/admin/components/kategorie/KategorieDialog.vue'
 import { tableDefaults } from '@/admin/config/table'
 import { useAdminFeedback } from '@/admin/composables/useAdminFeedback'
 import { useEditDialog } from '@/admin/composables/useEditDialog'
-import { useKategorienStore } from '@/store/resources'
+import { useKategorienStore } from '@/store/kategorien'
 import type { Kategorie, KategoriePayload } from '@/types'
 import { onMounted } from 'vue'
 
@@ -35,12 +35,7 @@ function onDelete(item: Kategorie): void {
             v-bind="tableDefaults"
             :value="kategorienStore.items"
             :loading="kategorienStore.loading"
-            :lazy="true"
-            :first="kategorienStore.first"
-            :rows="kategorienStore.rows"
-            :rows-per-page-options="kategorienStore.rowsPerPageOptions"
-            :total-records="kategorienStore.totalRecords"
-            @page="run(() => kategorienStore.loadPage($event.first, $event.rows))"
+            :paginator="false"
         >
             <template #empty>Keine Kategorien vorhanden.</template>
 

@@ -51,7 +51,7 @@
 import { DEFAULT_PAGE_SIZE, getPageSizeOptions } from '@/constants/pagination'
 import FilterBar from '@/frontend/components/FilterBar.vue'
 import TerminCard from '@/frontend/components/TerminCard.vue'
-import { terminService } from '@/services/resources'
+import { terminService } from '@/services/terminService'
 import type { ResourceCollectionMeta, Termin, TerminFilter, TerminQuery } from '@/types'
 import { getMonthRange } from '@/utils/date'
 import { computed, onMounted, ref, watch } from 'vue'
@@ -108,7 +108,7 @@ async function loadTermine(page = meta.value.current_page, perPage = meta.value.
     fehler.value = false
 
     try {
-        const response = await terminService.getAll({ ...buildQuery(), page, per_page: perPage })
+        const response = await terminService.getTermine({ ...buildQuery(), page, per_page: perPage })
         termine.value = response.data
         meta.value = response.meta
     } catch {

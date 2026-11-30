@@ -9,7 +9,6 @@ import { ref, useTemplateRef } from 'vue'
 const ROLLEN_LABEL: Record<Rolle, string> = {
     user: 'Benutzer',
     admin: 'Administrator',
-    superadmin: 'Superadmin'
 }
 
 const authStore = useAuthStore()

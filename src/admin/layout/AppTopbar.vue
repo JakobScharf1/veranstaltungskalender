@@ -65,7 +65,7 @@ async function logout(): Promise<void> {
                         <div class="flex flex-col gap-3 p-2 w-48">
                             <div class="flex flex-col gap-1">
                                 <span class="font-semibold text-sm">{{ authStore.user?.username }}</span>
-                                <span class="text-xs text-surface-500">{{ authStore.isSuperadmin ? 'Superadmin' : authStore.isAdmin ? 'Admin' : 'Benutzer' }}</span>
+                                <span class="text-xs text-surface-500">{{ authStore.isAdmin ? 'Admin' : 'Benutzer' }}</span>
                             </div>
                             <Button label="Mein Profil" icon="pi pi-user-edit" text size="small" @click="openProfil" />
                             <Button label="Logout" icon="pi pi-sign-out" severity="danger" text size="small" @click="logout" />

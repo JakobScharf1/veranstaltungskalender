@@ -4,7 +4,7 @@ import FormField from '@/admin/components/common/FormField.vue'
 import { toEreignisOption } from '@/admin/config/options'
 import { useFormState } from '@/admin/composables/useFormState'
 import { createTerminForm, validateTerminForm } from '@/admin/forms/terminForm'
-import { useEreignisseStore } from '@/store/resources'
+import { useEreignisseStore } from '@/store/ereignisse'
 import type { Termin, TerminForm } from '@/types'
 import { computed, onMounted, watch } from 'vue'
 

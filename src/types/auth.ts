@@ -1,26 +1,22 @@
 import type { User } from './user'
 
 /** Rollen in aufsteigender Berechtigung */
-export type Rolle = 'user' | 'admin' | 'superadmin'
+export type Rolle = 'user' | 'admin'
 
 export type ProfilPosition = 'left' | 'center' | 'right'
 
-/** Antwort von POST /login (in der Doku nicht spezifiziert) */
 export type LoginResponse = {
     token: string
 }
 
-/**
- * Antwort von GET /me (in der Doku nicht spezifiziert).
- * Felder abgeleitet aus dem User-Schema und PUT /me.
- */
 export type CurrentUser = User & {
-    organisation?: string | null
-    weblink?: string | null
-    linktext?: string | null
-    position?: ProfilPosition | null
-    /** ANNAHME: Kennzeichnung des Superadmins – in der Doku nicht beschrieben. */
-    superadmin?: boolean
+    id: number
+    username: string
+    email: string
+    vorname: string
+    nachname: string
+    partner_id: number | null
+    admin: boolean
 }
 
 /** Profildaten für PUT /me */

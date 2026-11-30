@@ -60,8 +60,8 @@
 
 <script setup lang="ts">
 import TerminCard from '@/frontend/components/TerminCard.vue'
-import { fetchAllResourceItems } from '@/services/api/resourceService'
-import { terminService } from '@/services/resources'
+import { fetchAllResourceItems } from '@/services/api/resourceCollection'
+import { terminService } from '@/services/terminService'
 import type { Termin } from '@/types'
 import { getMonthRange, toApiDateTime, toDateKey } from '@/utils/date'
 import { computed, onMounted, ref, watch } from 'vue'
@@ -146,7 +146,7 @@ async function loadEvents(): Promise<void> {
     const { ende } = getMonthRange(currentYear.value, currentMonth.value)
 
     try {
-        events.value = await fetchAllResourceItems(terminService.getAll, { start, ende })
+        events.value = await fetchAllResourceItems(terminService.getTermine, { start, ende })
     } catch {
         events.value = []
     } finally {

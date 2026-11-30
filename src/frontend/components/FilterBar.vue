@@ -113,7 +113,7 @@
 
 <script setup lang="ts">
 import { IS_MOBILE } from '@/frontend/keys'
-import { useKategorienStore } from '@/store/resources'
+import { useKategorienStore } from '@/store/kategorien'
 import type { FilterOption, TerminFilter, TerminFilterKey } from '@/types'
 import Popover from 'primevue/popover'
 import { computed, inject, onMounted, ref, useTemplateRef, watch } from 'vue'

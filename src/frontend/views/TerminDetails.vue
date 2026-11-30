@@ -109,8 +109,8 @@
 
 <script setup lang="ts">
 import { ApiError } from '@/services/api/ApiError'
-import { fetchAllResourceItems } from '@/services/api/resourceService'
-import { terminService } from '@/services/resources'
+import { fetchAllResourceItems } from '@/services/api/resourceCollection'
+import { terminService } from '@/services/terminService'
 import type { Termin } from '@/types'
 import { formatTerminRange } from '@/utils/date'
 import { toUrlFriendly } from '@/utils/url'
@@ -137,7 +137,7 @@ function detailLink(item: Termin): string {
 
 async function loadRelatedTermine(selected: Termin): Promise<void> {
     try {
-        const termine = await fetchAllResourceItems(terminService.getAll, { veranstaltung: selected.veranstaltung.id })
+        const termine = await fetchAllResourceItems(terminService.getTermine, { veranstaltung: selected.veranstaltung.id })
         relatedTermine.value = termine.filter((item) => item.id !== selected.id)
     } catch {
         relatedTermine.value = []
@@ -151,7 +151,7 @@ async function loadTerminDetails(): Promise<void> {
     imageFailed.value = false
 
     try {
-        termin.value = await terminService.getById(terminId.value)
+        termin.value = await terminService.getTerminById(terminId.value)
         void loadRelatedTermine(termin.value)
     } catch (err) {
         termin.value = null

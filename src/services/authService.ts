@@ -6,7 +6,10 @@ export const authService = {
 
     logout: (): Promise<void> => apiClient.post('/logout'),
 
-    getMe: (): Promise<CurrentUser> => apiClient.get<CurrentUser>('/me'),
+    getMe: async (): Promise<CurrentUser> => {
+        const response = await apiClient.get<{ data: CurrentUser }>('/me')
+        return response.data
+    },
 
     updateMe: (payload: ProfilPayload | PasswortPayload): Promise<void> => apiClient.put('/me', payload),
 

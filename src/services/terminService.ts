@@ -1,0 +1,25 @@
+import type { PaginationQuery, QueryParams, ResourceCollectionResponse, Termin, TerminCreatePayload, TerminQuery, TerminUpdatePayload } from '@/types'
+import { apiClient } from './api/client'
+import { useAuthStore } from '@/store/auth'
+
+export const terminService = {
+    getTermine(query?: TerminQuery & PaginationQuery & QueryParams): Promise<ResourceCollectionResponse<Termin>> {
+        return apiClient.get('/termine', query)
+    },
+    searchTermine(q: string): Promise<ResourceCollectionResponse<Termin>> {
+        const auth = useAuthStore()
+        return apiClient.get('/search/termine', { q: q, limit: 50, partner_id: auth.user?.partner_id })
+    },
+    getTerminById(id: number): Promise<Termin> {
+        return apiClient.get(`/termine/${id}`)
+    },
+    createTermin(payload: TerminCreatePayload): Promise<void> {
+        return apiClient.post('/termine', payload)
+    },
+    updateTermin(id: number, payload: TerminUpdatePayload): Promise<void> {
+        return apiClient.put(`/termine/${id}`, payload)
+    },
+    deleteTermin(id: number): Promise<void> {
+        return apiClient.delete(`/termine/${id}`)
+    }
+}

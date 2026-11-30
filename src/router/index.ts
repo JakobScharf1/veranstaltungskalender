@@ -43,19 +43,18 @@ export const router = createRouter({
                     path: 'veranstalter',
                     name: 'veranstalter',
                     component: () => import('@/admin/views/Veranstalter.vue'),
-                    meta: { rolle: 'admin' }
                 },
                 {
                     path: 'kategorien',
                     name: 'kategorien',
                     component: () => import('@/admin/views/Kategorien.vue'),
-                    meta: { rolle: 'superadmin' }
+                    meta: { rolle: 'admin' }
                 },
                 {
                     path: 'partner',
                     name: 'partner',
                     component: () => import('@/admin/views/Partner.vue'),
-                    meta: { rolle: 'superadmin' }
+                    meta: { rolle: 'admin' }
                 },
                 {
                     path: 'profil',

@@ -6,10 +6,10 @@ import { desktopOnlyColumn, tableDefaults } from '@/admin/config/table'
 import { useAdminFeedback } from '@/admin/composables/useAdminFeedback'
 import { useEditDialog } from '@/admin/composables/useEditDialog'
 import { toTerminCreatePayload, toTerminUpdatePayload } from '@/admin/forms/terminForm'
-import { useTermineStore } from '@/store/resources'
+import { useTermineStore } from '@/store/termine'
 import type { Termin, TerminForm } from '@/types'
 import { formatTerminRange } from '@/utils/date'
-import { onMounted, ref } from 'vue'
+import { onMounted, Ref, ref } from 'vue'
 
 const termineStore = useTermineStore()
 const { run, confirmDelete } = useAdminFeedback()
@@ -46,10 +46,20 @@ function onDeleteSelected(): void {
 
     confirmDelete(`Möchtest du die ${termine.length} ausgewählten Termine wirklich löschen?`, deleteAll, 'Termine wurden gelöscht.')
 }
+
+function searchTermine(query: Ref<string>): void {
+    termineStore.searchTermine(query.value)
+}
 </script>
 
 <template>
-    <AdminListCard titel="Termine" create-label="Neuer Termin" @create="openCreate">
+    <AdminListCard 
+        titel="Termine"
+        create-label="Neuer Termin"
+        @create="openCreate"
+        :termine-selected="selectedTermine.length > 0"
+        @search="searchTermine"
+    >
         <Toolbar v-if="selectedTermine.length" class="mb-4">
             <template #start>
                 <span class="font-medium">{{ selectedTermine.length }} ausgewählt</span>

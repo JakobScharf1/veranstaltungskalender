@@ -8,7 +8,6 @@ import { computed, ref } from 'vue'
 const ROLLEN_RANG: Record<Rolle, number> = {
     user: 0,
     admin: 1,
-    superadmin: 2
 }
 
 export const useAuthStore = defineStore('auth', () => {
@@ -17,11 +16,9 @@ export const useAuthStore = defineStore('auth', () => {
     let pendingUserRequest: Promise<void> | null = null
 
     const isAuthenticated = computed(() => !!token.value)
-    const isSuperadmin = computed(() => user.value?.superadmin === true)
-    const isAdmin = computed(() => isSuperadmin.value || user.value?.admin === true)
+    const isAdmin = computed(() => user.value?.admin === true)
 
     const rolle = computed<Rolle>(() => {
-        if (isSuperadmin.value) return 'superadmin'
         if (isAdmin.value) return 'admin'
         return 'user'
     })
@@ -79,5 +76,5 @@ export const useAuthStore = defineStore('auth', () => {
         }
     }
 
-    return { token, user, isAuthenticated, isAdmin, isSuperadmin, rolle, hatRolle, login, fetchUser, ensureUser, updateProfil, logout }
+    return { token, user, isAuthenticated, isAdmin, rolle, hatRolle, login, fetchUser, ensureUser, updateProfil, logout }
 })
