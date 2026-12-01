@@ -71,7 +71,7 @@ function onSaveTermin(form: TerminForm): void {
             </Column>
 
             <Column header="Kategorie" v-bind="desktopOnlyColumn">
-                <template #body="{ data }: { data: Ereignis }">{{ data.kategorie?.name ?? '–' }}</template>
+                <template #body="{ data }: { data: Ereignis }">{{ data.kategorie?.name ?? '-' }}</template>
             </Column>
 
             <Column header="Ort">
@@ -79,7 +79,7 @@ function onSaveTermin(form: TerminForm): void {
             </Column>
 
             <Column header="Veranstalter" v-bind="desktopOnlyColumn">
-                <template #body="{ data }: { data: Ereignis }">{{ data.veranstalter?.bezeichnung ?? '–' }}</template>
+                <template #body="{ data }: { data: Ereignis }">{{ data.veranstalter?.bezeichnung ?? '-' }}</template>
             </Column>
 
             <Column header="Eintritt" v-bind="desktopOnlyColumn">

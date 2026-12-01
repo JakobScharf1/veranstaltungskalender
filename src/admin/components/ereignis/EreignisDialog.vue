@@ -98,7 +98,7 @@ function onSubmit(): void {
             />
         </FormField>
 
-        <FormField id="ereignis-veranstalter" label="Veranstalter" required :error="errors.veranstalter">
+        <FormField id="ereignis-veranstalter" label="Veranstalter" :error="errors.veranstalter">
             <Select
                 v-model="form.veranstalter"
                 input-id="ereignis-veranstalter"

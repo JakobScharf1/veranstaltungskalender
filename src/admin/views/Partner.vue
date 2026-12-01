@@ -32,7 +32,7 @@ function onSaveUser(payload: UserCreatePayload): void {
 }
 
 function namensListe(eintraege: { bezeichnung: string }[]): string {
-    return eintraege.map((eintrag) => eintrag.bezeichnung).join(', ') || '–'
+    return eintraege.map((eintrag) => eintrag.bezeichnung).join(', ') || '-'
 }
 </script>
 

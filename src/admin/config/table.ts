@@ -7,7 +7,7 @@ export const tableDefaults = {
     rows: DEFAULT_PAGE_SIZE,
     rowsPerPageOptions: PAGE_SIZE_OPTIONS,
     paginatorTemplate: 'FirstPageLink PrevPageLink CurrentPageReport NextPageLink LastPageLink RowsPerPageDropdown',
-    currentPageReportTemplate: '{first}–{last} von {totalRecords}',
+    currentPageReportTemplate: '{first}-{last} von {totalRecords}',
     scrollable: true,
     stripedRows: true
 }

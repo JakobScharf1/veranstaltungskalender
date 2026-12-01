@@ -33,7 +33,7 @@
                 }"
                 :role="getEvents(tag).length > 0 ? 'button' : undefined"
                 :tabindex="getEvents(tag).length > 0 ? 0 : undefined"
-                :aria-label="getEvents(tag).length > 0 ? `${tag}. – ${getEvents(tag).length} Termine anzeigen` : undefined"
+                :aria-label="getEvents(tag).length > 0 ? `${tag}. - ${getEvents(tag).length} Termine anzeigen` : undefined"
                 @click="getEvents(tag).length > 0 && openDay(tag)"
                 @keydown.enter.prevent="getEvents(tag).length > 0 && openDay(tag)"
                 @keydown.space.prevent="getEvents(tag).length > 0 && openDay(tag)"

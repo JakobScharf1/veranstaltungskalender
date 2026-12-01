@@ -13,7 +13,21 @@ export function toApiDateTime(date: Date): ApiDateTime {
 
 /** `2002-03-09T12:00[:00]` → Date (ohne Zeitzone wird lokal interpretiert) */
 export function parseApiDateTime(value: ApiDateTime): Date {
-    return new Date(value)
+    const match = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2}))?)?(?:Z|[+-]\d{2}:?\d{2})?$/.exec(value)
+
+    if (!match) {
+        throw new Error(`Ungültiges Datum: ${value}`)
+    }
+
+    const [, year, month, day, hour = '0', minute = '0', second = '0'] = match
+    return new Date(
+        Number(year),
+        Number(month) - 1,
+        Number(day),
+        Number(hour),
+        Number(minute),
+        Number(second)
+    )
 }
 
 /** Schlüssel `YYYY-MM-DD` für Tagesvergleiche */
@@ -46,7 +60,7 @@ export function formatTerminRange(termin: Pick<Termin, 'start' | 'ende' | 'allda
     const istEintaegig = startDatum === endDatum
 
     if (termin.allday) {
-        return istEintaegig ? `${startDatum} · Ganztägig` : `${startDatum} – ${endDatum} · Ganztägig`
+        return istEintaegig ? `${startDatum} · Ganztägig` : `${startDatum} - ${endDatum} · Ganztägig`
     }
 
     const startZeit = formatTime(termin.start)
@@ -58,8 +72,8 @@ export function formatTerminRange(termin: Pick<Termin, 'start' | 'ende' | 'allda
     const endZeit = formatTime(termin.ende)
 
     if (istEintaegig) {
-        return `${startDatum} · ${startZeit} – ${endZeit}`
+        return `${startDatum} · ${startZeit} - ${endZeit}`
     }
 
-    return `${startDatum} ${startZeit} – ${endDatum} ${endZeit}`
+    return `${startDatum} ${startZeit} - ${endDatum} ${endZeit}`
 }

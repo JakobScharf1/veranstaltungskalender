@@ -17,7 +17,6 @@ export function validateTerminForm(form: TerminForm, isEdit: boolean): FormError
     const errors: FormErrors<TerminForm> = {}
     if (form.veranstaltung === null) errors.veranstaltung = PFLICHTFELD
     if (form.start === null) errors.start = PFLICHTFELD
-    if (isEdit && form.ende === null) errors.ende = PFLICHTFELD
     if (form.start && form.ende && form.ende < form.start) errors.ende = 'Das Ende darf nicht vor dem Start liegen.'
     return errors
 }

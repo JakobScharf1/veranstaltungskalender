@@ -17,6 +17,8 @@ const { visible, selected, saving, openCreate, openEdit, save } = useEditDialog<
 
 const selectedTermine = ref<Termin[]>([])
 
+const editId = ref<number | null>(null)
+
 onMounted(() => {
     void run(() => termineStore.load(true))
 })
@@ -97,11 +99,11 @@ function searchTermine(query: Ref<string>): void {
             </Column>
 
             <Column header="Kategorie" v-bind="desktopOnlyColumn">
-                <template #body="{ data }: { data: Termin }">{{ data.veranstaltung.kategorie?.name ?? '–' }}</template>
+                <template #body="{ data }: { data: Termin }">{{ data.veranstaltung.kategorie?.name ?? '-' }}</template>
             </Column>
 
             <Column header="Veranstalter" v-bind="desktopOnlyColumn">
-                <template #body="{ data }: { data: Termin }">{{ data.veranstaltung.veranstalter?.bezeichnung ?? '–' }}</template>
+                <template #body="{ data }: { data: Termin }">{{ data.veranstaltung.veranstalter?.bezeichnung ?? '-' }}</template>
             </Column>
 
             <Column class="w-0 whitespace-nowrap">
@@ -113,5 +115,5 @@ function searchTermine(query: Ref<string>): void {
         </DataTable>
     </AdminListCard>
 
-    <TerminDialog v-model:visible="visible" :item="selected" :saving="saving" @save="onSave" />
+    <TerminDialog v-model:visible="visible" :item="selected" :saving="saving" @save="onSave" :veranstaltung-id="selected?.veranstaltung.id" />
 </template>

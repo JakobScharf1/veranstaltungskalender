@@ -5,7 +5,7 @@ export function toStammdatenOption(item: Stammdaten): SelectOption {
 }
 
 export function toEreignisOption(item: Ereignis): SelectOption {
-    return { label: `${item.titel} – ${item.ort.bezeichnung}`, value: item.id }
+    return { label: `${item.titel} - ${item.ort.bezeichnung}`, value: item.id }
 }
 
 export const positionOptions: SelectOption<ProfilPosition>[] = [

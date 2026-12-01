@@ -8,7 +8,8 @@ export const terminService = {
     },
     searchTermine(q: string): Promise<ResourceCollectionResponse<Termin>> {
         const auth = useAuthStore()
-        return apiClient.get('/search/termine', { q: q, limit: 50, partner_id: auth.user?.partner_id })
+        const partnerId = auth.user?.partner_id ? auth.user?.partner_id : import.meta.env.VITE_PARTNER_ID
+        return apiClient.get('/search/termine', { q: q, limit: 50, partner_id: partnerId })
     },
     getTerminById(id: number): Promise<Termin> {
         return apiClient.get(`/termine/${id}`)

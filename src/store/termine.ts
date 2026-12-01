@@ -45,19 +45,18 @@ export const useTermineStore = defineStore('termine', () => {
         await loadTermine(true, page, perPage)
     }
 
-    async function searchTermine(query: string): Promise<void> {
-        const searchQuery = query.trim()
-        if (!searchQuery) {
+    async function searchTermine(query: string | null): Promise<void> {
+        if (query === null || query.trim()) {
             await loadTermine(true)
             return
         }
 
         loading.value = true
         try {
-            const response = await terminService.searchTermine(searchQuery)
+            const response = await terminService.searchTermine(query.trim())
             items.value = response.data
-            meta.value = response.meta
-            links.value = response.links
+            // meta.value = response.meta
+            // links.value = response.links
             loaded.value = true
         } finally {
             loading.value = false

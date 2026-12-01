@@ -66,6 +66,7 @@ function onSubmit(): void {
                 placeholder="Veranstaltung wählen"
                 fluid
             />
+            <small class="text-gray-500">Veranstalter und Kategorien sind nur über die Veranstaltung änderbar.</small>
         </FormField>
 
         <div class="flex items-center gap-3">
@@ -87,7 +88,7 @@ function onSubmit(): void {
                 />
             </FormField>
 
-            <FormField class="md:flex-1" id="termin-ende" label="Ende" :required="isEdit" :error="errors.ende">
+            <FormField class="md:flex-1" id="termin-ende" label="Ende" :error="errors.ende">
                 <DatePicker
                     v-model="form.ende"
                     input-id="termin-ende"

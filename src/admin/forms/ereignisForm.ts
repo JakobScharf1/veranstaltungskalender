@@ -24,7 +24,6 @@ export function validateEreignisForm(form: EreignisForm): FormErrors<EreignisFor
     const errors: FormErrors<EreignisForm> = {}
     if (isBlank(form.titel)) errors.titel = PFLICHTFELD
     if (form.ort === null) errors.ort = PFLICHTFELD
-    if (form.veranstalter === null) errors.veranstalter = PFLICHTFELD
     if (form.kategorie === null) errors.kategorie = PFLICHTFELD
     return errors
 }
