@@ -1,4 +1,4 @@
-import type { FormErrors, Partner, PartnerForm, PartnerUpdatePayload, UserCreatePayload, UserForm } from '@/types'
+import type { FormErrors, Partner, PartnerForm, PartnerUpdatePayload, User, UserCreatePayload, UserEditForm, UserForm, UserUpdatePayload } from '@/types'
 import { isBlank, isValidEmail, MIN_PASSWORT_LAENGE, PFLICHTFELD } from './validation'
 
 export function createPartnerForm(item: Partner | null): PartnerForm {
@@ -35,5 +35,29 @@ export function toUserPayload(form: UserForm, partnerId: number): UserCreatePayl
         username: form.username.trim(),
         email: form.email.trim(),
         partner_id: partnerId
+    }
+}
+
+export function createUserEditForm(user: User | null): UserEditForm {
+    return {
+        email: user?.email ?? '',
+        vorname: user?.vorname ?? '',
+        nachname: user?.nachname ?? '',
+        admin: user?.admin ?? false,
+        partner_id: user?.partner_id ?? null
+    }
+}
+
+export function validateUserEditForm(form: UserEditForm): FormErrors<UserEditForm> {
+    return isValidEmail(form.email) ? {} : { email: 'Bitte eine gültige E-Mail-Adresse eingeben.' }
+}
+
+export function toUserUpdatePayload(form: UserEditForm): UserUpdatePayload {
+    return {
+        email: form.email.trim(),
+        vorname: form.vorname.trim() || null,
+        nachname: form.nachname.trim() || null,
+        admin: form.admin,
+        partner_id: form.partner_id
     }
 }

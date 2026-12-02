@@ -32,7 +32,7 @@ function onSubmit(): void {
 
 <template>
     <form class="flex flex-col gap-5" novalidate @submit.prevent="onSubmit">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="flex flex-col md:flex-row gap-4">
             <FormField id="profil-vorname" label="Vorname">
                 <InputText id="profil-vorname" v-model.trim="form.vorname" autocomplete="given-name" fluid />
             </FormField>
@@ -52,7 +52,7 @@ function onSubmit(): void {
             <InputText id="profil-organisation" v-model.trim="form.organisation" autocomplete="organization" fluid />
         </FormField>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="flex flex-col md:flex-row gap-4">
             <IconInputField id="profil-weblink" v-model="form.weblink" label="Weblink" icon="pi pi-link" type="url" placeholder="https://…" />
             <FormField id="profil-linktext" label="Linktext">
                 <InputText id="profil-linktext" v-model.trim="form.linktext" fluid />

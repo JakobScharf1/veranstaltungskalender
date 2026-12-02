@@ -45,6 +45,24 @@ export const useVeranstalterStore = defineStore('veranstalter', () => {
         await loadVeranstalter(true, page, perPage)
     }
 
+    async function searchVeranstalter(query: string | null): Promise<void> {
+        if (query === null || query.trim() === '') {
+            await loadVeranstalter(true)
+            return
+        }
+
+        loading.value = true
+        try {
+            const response = await veranstalterService.searchVeranstalter(query.trim())
+            items.value = response.data
+            meta.value = response.meta
+            links.value = response.links
+            loaded.value = true
+        } finally {
+            loading.value = false
+        }
+    }
+
     async function createVeranstalter(payload: VeranstalterPayload): Promise<void> {
         await veranstalterService.createVeranstalter(payload)
         await loadVeranstalter(true)
@@ -72,6 +90,7 @@ export const useVeranstalterStore = defineStore('veranstalter', () => {
         totalRecords,
         load: loadVeranstalter,
         loadPage: loadVeranstalterPage,
+        search: searchVeranstalter,
         create: createVeranstalter,
         update: updateVeranstalter,
         remove: deleteVeranstalter

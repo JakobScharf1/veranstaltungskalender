@@ -12,7 +12,11 @@ export const partnerService = {
     createPartner(payload: PartnerCreatePayload): Promise<void> {
         return apiClient.post('/partner', payload)
     },
-    updatePartner(id: number, payload: PartnerUpdatePayload): Promise<void> {
-        return apiClient.put(`/partner/${id}`, payload)
+    async updatePartner(id: number, payload: PartnerUpdatePayload): Promise<void> {
+        await apiClient.put(`/partner/${id}`, { name: payload.name })
+        await Promise.all([
+            apiClient.post(`/partner/${id}/veranstalter/sync`, { ids: payload.veranstalter }),
+            apiClient.post(`/partner/${id}/orte/sync`, { ids: payload.orte })
+        ])
     }
 }

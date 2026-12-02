@@ -62,8 +62,8 @@ function onSubmit(): void {
         </FormField>
 
         <div class="flex flex-col md:flex-row md:items-end gap-4">
-            <FormField class="md:flex-1" id="ereignis-kategorie" label="Kategorie" required :error="errors.kategorie">
-                <Select
+            <FormField class="md:flex-1" id="ereignis-kategorie" label="Kategorien" required :error="errors.kategorie">
+                <MultiSelect
                     v-model="form.kategorie"
                     input-id="ereignis-kategorie"
                     :options="kategorienStore.items"
@@ -71,7 +71,8 @@ function onSubmit(): void {
                     option-value="id"
                     :loading="kategorienStore.loading"
                     :invalid="!!errors.kategorie"
-                    placeholder="Kategorie wählen"
+                    placeholder="Kategorien wählen"
+                    filter
                     fluid
                 />
             </FormField>

@@ -8,7 +8,10 @@ defineProps<{
     termineSelected?: boolean
 }>()
 
-const emit = defineEmits(["create", "search"])
+const emit = defineEmits<{
+    create: []
+    search: [query: string]
+}>()
 
 const headingId = useId()
 
@@ -17,7 +20,7 @@ const searchQuery = ref("")
 let timer: ReturnType<typeof setTimeout> | undefined
 watch(searchQuery, () => {
     clearTimeout(timer)
-    timer = setTimeout(() => emit("search", searchQuery), 1000)
+    timer = setTimeout(() => emit("search", searchQuery.value), 1000)
 })
 onBeforeUnmount(() => clearTimeout(timer))
 </script>

@@ -1,7 +1,7 @@
 import type { User } from './user'
 
 /** Rollen in aufsteigender Berechtigung */
-export type Rolle = 'user' | 'admin'
+export type Rolle = 'user' | 'admin' | 'superadmin'
 
 export type ProfilPosition = 'left' | 'center' | 'right'
 
@@ -17,6 +17,7 @@ export type CurrentUser = User & {
     nachname: string
     partner_id: number | null
     admin: boolean
+    superadmin: boolean
 }
 
 /** Profildaten für PUT /me */

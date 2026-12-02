@@ -3,7 +3,7 @@
         <template #content>
             <div class="card-content">
                 <div class="card-topline">
-                    <span class="card-kategorie">{{ item.veranstaltung.kategorie?.name }}</span>
+                    <span class="card-kategorie">{{ item.veranstaltung.kategorie?.map((kategorie) => kategorie.name).join(', ') }}</span>
                     <span v-if="showDate" class="card-date">📅 {{ formatTerminRange(item) }}</span>
                 </div>
                 <h2 class="card-titel">{{ item.veranstaltung.titel }}</h2>

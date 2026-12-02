@@ -1,10 +1,20 @@
 export type User = {
+    id: number
     username: string
     email: string
     vorname?: string | null
     nachname?: string | null
-    partner_id: number
+    partner_id: number | null
     admin: boolean
+}
+
+/** Body für PUT /users/{user}; Superadmins werden nicht über diese Route geändert. */
+export type UserUpdatePayload = {
+    vorname: string | null
+    nachname: string | null
+    email: string
+    admin: boolean
+    partner_id: number | null
 }
 
 /** Body für POST /users (nur Admin) */

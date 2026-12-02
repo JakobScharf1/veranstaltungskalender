@@ -24,14 +24,14 @@ export type EreignisForm = {
     untertitel: string
     ort: number | null
     veranstalter: number | null
-    kategorie: number | null
+    kategorie: number[]
     kostenlos: boolean
     info: string
     web: string
     facebook: string
     insta: string
-    picture1: string
-    picture2: string
+    picture_url: string
+    thumbnail_url: string
 }
 
 export type TerminForm = {
@@ -59,6 +59,14 @@ export type UserForm = {
     nachname: string
     admin: boolean
     password: string
+}
+
+export type UserEditForm = {
+    email: string
+    vorname: string
+    nachname: string
+    admin: boolean
+    partner_id: number | null
 }
 
 export type ProfilForm = {

@@ -12,7 +12,7 @@ export type PartnerCreatePayload = {
     name: string
 }
 
-/** Body für PUT /partner/{id}. Zuordnungen werden als ID-Listen übergeben. */
+/** Nutzdaten des Partner-Editdialogs; Zuordnungen werden über separate Sync-Endpunkte gespeichert. */
 export type PartnerUpdatePayload = {
     name: string
     veranstalter: number[]

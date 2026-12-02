@@ -39,6 +39,10 @@ function onSaveEreignis(payload: EreignisPayload): void {
     void saveEreignis(() => run(action, 'Veranstaltung wurde gespeichert.'))
 }
 
+function searchEreignisse(query: string): void {
+    void ereignisseStore.search(query)
+}
+
 function onDeleteEreignis(item: Ereignis): void {
     confirmDelete(`Möchtest du die Veranstaltung „${item.titel}" wirklich löschen?`, () => ereignisseStore.remove(item.id), 'Veranstaltung wurde gelöscht.')
 }
@@ -49,7 +53,7 @@ function onSaveTermin(form: TerminForm): void {
 </script>
 
 <template>
-    <AdminListCard titel="Veranstaltungen" create-label="Neue Veranstaltung" @create="openCreateEreignis">
+    <AdminListCard titel="Veranstaltungen" create-label="Neue Veranstaltung" @create="openCreateEreignis" @search="searchEreignisse">
         <DataTable
             v-bind="tableDefaults"
             :value="ereignisseStore.items"
@@ -70,8 +74,8 @@ function onSaveTermin(form: TerminForm): void {
                 </template>
             </Column>
 
-            <Column header="Kategorie" v-bind="desktopOnlyColumn">
-                <template #body="{ data }: { data: Ereignis }">{{ data.kategorie?.name ?? '-' }}</template>
+            <Column header="Kategorien" v-bind="desktopOnlyColumn">
+                <template #body="{ data }: { data: Ereignis }">{{ data.kategorie?.map((kategorie) => kategorie.name).join(', ') || '-' }}</template>
             </Column>
 
             <Column header="Ort">

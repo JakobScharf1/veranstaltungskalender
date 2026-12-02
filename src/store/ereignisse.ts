@@ -46,6 +46,24 @@ export const useEreignisseStore = defineStore('ereignisse', () => {
         await loadEreignisse(true, page, perPage)
     }
 
+    async function searchEreignisse(query: string | null): Promise<void> {
+        if (query === null || query.trim() === '') {
+            await loadEreignisse(true)
+            return
+        }
+
+        loading.value = true
+        try {
+            const response = await ereignisService.searchEreignisse(query.trim())
+            items.value = response.data
+            meta.value = response.meta
+            links.value = response.links
+            loaded.value = true
+        } finally {
+            loading.value = false
+        }
+    }
+
     async function createEreignis(payload: EreignisPayload): Promise<void> {
         await ereignisService.createEreignis(payload)
         await loadEreignisse(true)
@@ -73,6 +91,7 @@ export const useEreignisseStore = defineStore('ereignisse', () => {
         totalRecords,
         load: loadEreignisse,
         loadPage: loadEreignissePage,
+        search: searchEreignisse,
         create: createEreignis,
         update: updateEreignis,
         remove: deleteEreignis

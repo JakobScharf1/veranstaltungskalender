@@ -9,7 +9,7 @@ import { toTerminCreatePayload, toTerminUpdatePayload } from '@/admin/forms/term
 import { useTermineStore } from '@/store/termine'
 import type { Termin, TerminForm } from '@/types'
 import { formatTerminRange } from '@/utils/date'
-import { onMounted, Ref, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 
 const termineStore = useTermineStore()
 const { run, confirmDelete } = useAdminFeedback()
@@ -49,8 +49,8 @@ function onDeleteSelected(): void {
     confirmDelete(`Möchtest du die ${termine.length} ausgewählten Termine wirklich löschen?`, deleteAll, 'Termine wurden gelöscht.')
 }
 
-function searchTermine(query: Ref<string>): void {
-    termineStore.searchTermine(query.value)
+function searchTermine(query: string): void {
+    void termineStore.searchTermine(query)
 }
 </script>
 
@@ -98,8 +98,8 @@ function searchTermine(query: Ref<string>): void {
                 </template>
             </Column>
 
-            <Column header="Kategorie" v-bind="desktopOnlyColumn">
-                <template #body="{ data }: { data: Termin }">{{ data.veranstaltung.kategorie?.name ?? '-' }}</template>
+            <Column header="Kategorien" v-bind="desktopOnlyColumn">
+                <template #body="{ data }: { data: Termin }">{{ data.veranstaltung.kategorie?.map((kategorie) => kategorie.name).join(', ') || '-' }}</template>
             </Column>
 
             <Column header="Veranstalter" v-bind="desktopOnlyColumn">

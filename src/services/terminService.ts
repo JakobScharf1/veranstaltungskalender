@@ -8,11 +8,16 @@ export const terminService = {
     },
     searchTermine(q: string): Promise<ResourceCollectionResponse<Termin>> {
         const auth = useAuthStore()
-        const partnerId = auth.user?.partner_id ? auth.user?.partner_id : import.meta.env.VITE_PARTNER_ID
-        return apiClient.get('/search/termine', { q: q, limit: 50, partner_id: partnerId })
+        if (auth.isSuperadmin) {
+            return apiClient.get('/search/termine', { q: q, limit: 50 })    
+        } else {
+            const partnerId = auth.user?.partner_id ? auth.user?.partner_id : import.meta.env.VITE_PARTNER_ID
+            return apiClient.get('/search/termine', { q: q, limit: 50, partner_id: partnerId })
+        }
     },
-    getTerminById(id: number): Promise<Termin> {
-        return apiClient.get(`/termine/${id}`)
+    async getTerminById(id: number): Promise<Termin> {
+        const response = await apiClient.get<Termin | { data: Termin }>(`/termine/${id}`)
+        return 'data' in response ? response.data : response
     },
     createTermin(payload: TerminCreatePayload): Promise<void> {
         return apiClient.post('/termine', payload)

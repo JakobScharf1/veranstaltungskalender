@@ -13,14 +13,18 @@
             <Card class="detail-card">
                 <template #header>
                     <div class="hero-image-wrapper">
-                        <img v-if="heroImage" :src="heroImage" alt="" class="hero-image" @error="imageFailed = true" />
-                        <div v-else class="hero-image hero-image--placeholder" aria-hidden="true">
-                            <i class="pi pi-calendar hero-placeholder-icon"></i>
-                        </div>
-                        <div class="hero-overlay">
+                        <img v-if="heroImage" :src="heroImage" alt="" class="hero-image" @error="onHeroImageError" />
+                        <div v-else class="hero-image hero-image--placeholder" aria-hidden="true"></div>
+                        <div class="hero-overlay" :class="{ 'hero-overlay--placeholder': !heroImage }">
                             <div class="hero-content">
-                                <div class="hero-badges">
-                                    <Tag :value="termin.veranstaltung.kategorie?.name || 'Veranstaltung'" rounded />
+                                <div class="hero-badges" v-if="termin.veranstaltung?.kategorie">
+                                    <Tag
+                                        v-for="kategorie in termin.veranstaltung.kategorie ?? []"
+                                        :key="kategorie.id"
+                                        :value="kategorie.name"
+                                        rounded
+                                    />
+                                    <Tag v-if="!termin.veranstaltung.kategorie?.length" value="Veranstaltung" rounded />
                                     <Tag v-if="termin.veranstaltung?.kostenlos" value="Eintritt frei" severity="success" rounded />
                                     <Tag v-else value="Kostenpflichtig" severity="warning" rounded />
                                 </div>
@@ -127,9 +131,25 @@ const error = ref<string | null>(null)
 
 const terminId = computed(() => Number(route.params.id))
 const imageFailed = ref(false)
+const useThumbnail = ref(false)
 
 // Platzhalter, wenn kein Bild hinterlegt ist oder es nicht geladen werden kann
-const heroImage = computed(() => (imageFailed.value ? null : termin.value?.veranstaltung.picture1 || null))
+const heroImage = computed(() => {
+    const veranstaltung = termin.value?.veranstaltung
+    if (imageFailed.value) return null
+    if (useThumbnail.value) return veranstaltung?.thumbnail_url ?? null
+    return veranstaltung?.picture_url || veranstaltung?.thumbnail_url || null
+})
+
+function onHeroImageError(): void {
+    const veranstaltung = termin.value?.veranstaltung
+    if (!useThumbnail.value && veranstaltung?.picture_url && veranstaltung.thumbnail_url) {
+        useThumbnail.value = true
+        return
+    }
+
+    imageFailed.value = true
+}
 
 function detailLink(item: Termin): string {
     return `/termin/${item.id}/${toUrlFriendly(item.veranstaltung.titel) || 'termin'}`
@@ -149,6 +169,7 @@ async function loadTerminDetails(): Promise<void> {
     error.value = null
     relatedTermine.value = []
     imageFailed.value = false
+    useThumbnail.value = false
 
     try {
         termin.value = await terminService.getTerminById(terminId.value)
@@ -190,16 +211,7 @@ watch(terminId, () => {
 }
 
 .hero-image.hero-image--placeholder {
-    display: flex;
-    align-items: flex-start;
-    justify-content: flex-end;
-    padding: 1.5rem 2rem;
-    background: linear-gradient(135deg, var(--p-primary-color) 0%, var(--p-primary-800, var(--p-primary-color)) 100%);
-}
-
-.hero-placeholder-icon {
-    font-size: 4rem;
-    color: rgba(255, 255, 255, 0.25);
+    background: var(--p-content-hover-background);
 }
 
 .hero-image {
@@ -215,6 +227,20 @@ watch(terminId, () => {
     background: linear-gradient(135deg, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0.22) 100%);
     display: flex;
     align-items: flex-end;
+}
+
+.hero-overlay--placeholder {
+    background: transparent;
+}
+
+.hero-overlay--placeholder .hero-content,
+.hero-overlay--placeholder .hero-title,
+.hero-overlay--placeholder .hero-date-pill {
+    color: var(--p-text-color);
+}
+
+.hero-overlay--placeholder .hero-date-pill {
+    background: var(--p-content-background);
 }
 
 

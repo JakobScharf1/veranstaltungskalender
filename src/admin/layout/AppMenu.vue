@@ -17,7 +17,8 @@ const MENU_EINTRAEGE: MenuEintrag[] = [
     { label: 'Orte', icon: 'pi pi-fw pi-map-marker', to: '/mgmt/orte' },
     { label: 'Veranstalter', icon: 'pi pi-fw pi-users', to: '/mgmt/veranstalter', rolle: 'admin' },
     { label: 'Kategorien', icon: 'pi pi-fw pi-tags', to: '/mgmt/kategorien', rolle: 'admin' },
-    { label: 'Partner', icon: 'pi pi-fw pi-briefcase', to: '/mgmt/partner', rolle: 'admin' }
+    { label: 'Partner', icon: 'pi pi-fw pi-briefcase', to: '/mgmt/partner', rolle: 'superadmin' },
+    { label: 'Nutzer', icon: 'pi pi-fw pi-user-edit', to: '/mgmt/nutzer', rolle: 'admin' },
 ]
 
 const authStore = useAuthStore()

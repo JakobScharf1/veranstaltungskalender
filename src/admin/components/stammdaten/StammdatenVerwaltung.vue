@@ -35,6 +35,10 @@ function onDelete(item: Stammdaten): void {
     confirmDelete(`Möchtest du „${item.bezeichnung}" wirklich löschen?`, () => props.store.remove(item.id), `${props.einzahl} wurde gelöscht.`)
 }
 
+function onSearch(query: string): void {
+    void props.store.search(query)
+}
+
 function formatAdresse(item: Stammdaten): string {
     const plzOrt = [item.adresse.plz, item.adresse.ort].filter(Boolean).join(' ')
     return [item.adresse.strasse, plzOrt].filter(Boolean).join(', ')
@@ -42,7 +46,7 @@ function formatAdresse(item: Stammdaten): string {
 </script>
 
 <template>
-    <AdminListCard :titel="titel" :create-label="`Neuer ${einzahl}`" @create="openCreate">
+    <AdminListCard :titel="titel" :create-label="`Neuer ${einzahl}`" @create="openCreate" @search="onSearch">
         <DataTable
             v-bind="tableDefaults"
             :value="store.items"

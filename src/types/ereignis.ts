@@ -13,7 +13,7 @@ export type Ereignis = {
     titel: string
     untertitel?: string | null
     /** Laut Doku Pflicht, die API liefert für Altdaten aber teilweise `null`. */
-    kategorie: Kategorie | null
+    kategorie: Kategorie[] | null
     /** Langtext */
     info?: string | null
     kostenlos: boolean
@@ -23,9 +23,8 @@ export type Ereignis = {
     facebook?: string | null
     /** URL */
     insta?: string | null
-    picture1?: string | null
-    /** Laut Doku Pflicht, die API liefert teilweise `null`. */
-    picture2: string | null
+    picture_url?: string | null
+    thumbnail_url?: string | null
 }
 
 /** Body für POST /ereignisse und PUT /ereignisse/{id}. Relationen werden als IDs übergeben. */
@@ -33,14 +32,13 @@ export type EreignisPayload = {
     titel: string
     untertitel?: string
     ort: number
-    veranstalter: number
-    kategorie: number
+    veranstalter: number | null
+    kategorie: number[]
     kostenlos: boolean
     info?: string
     web?: string
     facebook?: string
     insta?: string
-    picture1?: string
-    /** Bei PUT Pflicht */
-    picture2: string
+    picture_url?: string
+    thumbnail_url?: string
 }

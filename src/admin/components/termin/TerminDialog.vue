@@ -4,9 +4,12 @@ import FormField from '@/admin/components/common/FormField.vue'
 import { toEreignisOption } from '@/admin/config/options'
 import { useFormState } from '@/admin/composables/useFormState'
 import { createTerminForm, validateTerminForm } from '@/admin/forms/terminForm'
+import { fetchAllResourceItems } from '@/services/api/resourceCollection'
+import { terminService } from '@/services/terminService'
 import { useEreignisseStore } from '@/store/ereignisse'
 import type { Termin, TerminForm } from '@/types'
-import { computed, onMounted, watch } from 'vue'
+import { formatTerminRange } from '@/utils/date'
+import { computed, onMounted, ref, watch } from 'vue'
 
 const props = withDefaults(
     defineProps<{
@@ -29,6 +32,11 @@ const ereignisseStore = useEreignisseStore()
 const ereignisOptions = computed(() => ereignisseStore.items.map(toEreignisOption))
 
 const isEdit = computed(() => props.item !== null)
+const showExistingTermine = computed(() => !isEdit.value && props.veranstaltungId !== null)
+const existingTermine = ref<Termin[]>([])
+const existingTermineLoading = ref(false)
+const existingTermineError = ref<string | null>(null)
+let existingTermineRequestId = 0
 
 const { form, errors, reset, submit } = useFormState(
     () => createTerminForm(props.item, props.veranstaltungId),
@@ -37,6 +45,36 @@ const { form, errors, reset, submit } = useFormState(
 
 onMounted(() => {
     void ereignisseStore.load()
+})
+
+async function loadExistingTermine(veranstaltungId: number): Promise<void> {
+    const requestId = ++existingTermineRequestId
+    existingTermine.value = []
+    existingTermineError.value = null
+    existingTermineLoading.value = true
+
+    try {
+        const termine = await fetchAllResourceItems(terminService.getTermine, { veranstaltung: veranstaltungId })
+        if (requestId === existingTermineRequestId) existingTermine.value = termine
+    } catch (error) {
+        if (requestId === existingTermineRequestId) {
+            existingTermineError.value = error instanceof Error ? error.message : 'Vorhandene Termine konnten nicht geladen werden.'
+        }
+    } finally {
+        if (requestId === existingTermineRequestId) existingTermineLoading.value = false
+    }
+}
+
+watch([visible, showExistingTermine, () => props.veranstaltungId], ([isOpen, shouldShow, veranstaltungId]) => {
+    if (isOpen && shouldShow && veranstaltungId !== null) {
+        void loadExistingTermine(veranstaltungId)
+        return
+    }
+
+    existingTermineRequestId += 1
+    existingTermine.value = []
+    existingTermineError.value = null
+    existingTermineLoading.value = false
 })
 
 watch(visible, (isOpen) => {
@@ -60,6 +98,7 @@ function onSubmit(): void {
                 option-label="label"
                 option-value="value"
                 :loading="ereignisseStore.loading"
+                :disabled="showExistingTermine"
                 :invalid="!!errors.veranstaltung"
                 :virtual-scroller-options="{ itemSize: 38 }"
                 filter
@@ -67,6 +106,19 @@ function onSubmit(): void {
                 fluid
             />
             <small class="text-gray-500">Veranstalter und Kategorien sind nur über die Veranstaltung änderbar.</small>
+
+            <small v-if="showExistingTermine && existingTermine.length === 0" class="text-gray-500">Noch keine Termine vorhanden.</small>
+
+            <section v-else-if="showExistingTermine && existingTermine.length > 0" class="mt-2 rounded-md border border-surface-200 p-3" aria-labelledby="existing-termine-heading">
+                <h3 id="existing-termine-heading" class="mb-2 text-sm font-semibold">Bereits vorhandene Termine</h3>
+                <p v-if="existingTermineLoading" class="m-0 text-sm text-muted-color" role="status">Termine werden geladen...</p>
+                <Message v-else-if="existingTermineError" severity="error" :closable="false">{{ existingTermineError }}</Message>
+                <ul v-else class="m-0 flex max-h-32 flex-col gap-1 overflow-y-auto p-0 text-sm">
+                    <li v-for="termin in existingTermine" :key="termin.id" class="list-none">
+                        {{ formatTerminRange(termin) }}
+                    </li>
+                </ul>
+            </section>
         </FormField>
 
         <div class="flex items-center gap-3">
@@ -80,8 +132,11 @@ function onSubmit(): void {
                     v-model="form.start"
                     input-id="termin-start"
                     :show-time="!form.allday"
+                    :manual-input="true"
                     hour-format="24"
                     date-format="dd.mm.yy"
+                    :placeholder="form.allday ? 'TT.MM.JJJJ' : 'TT.MM.JJJJ HH:mm'"
+                    :pt="{ pcInputText: { root: { inputmode: 'text' } } }"
                     :invalid="!!errors.start"
                     show-icon
                     fluid
@@ -93,9 +148,12 @@ function onSubmit(): void {
                     v-model="form.ende"
                     input-id="termin-ende"
                     :show-time="!form.allday"
+                    :manual-input="true"
                     :min-date="form.start ?? undefined"
                     hour-format="24"
                     date-format="dd.mm.yy"
+                    :placeholder="form.allday ? 'TT.MM.JJJJ' : 'TT.MM.JJJJ HH:mm'"
+                    :pt="{ pcInputText: { root: { inputmode: 'text' } } }"
                     :invalid="!!errors.ende"
                     show-icon
                     :show-button-bar="!isEdit"

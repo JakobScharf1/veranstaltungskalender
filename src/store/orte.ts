@@ -45,6 +45,24 @@ export const useOrteStore = defineStore('orte', () => {
         await loadOrte(true, page, perPage)
     }
 
+    async function searchOrte(query: string | null): Promise<void> {
+        if (query === null || query.trim() === '') {
+            await loadOrte(true)
+            return
+        }
+
+        loading.value = true
+        try {
+            const response = await ortService.searchOrte(query.trim())
+            items.value = response.data
+            meta.value = response.meta
+            links.value = response.links
+            loaded.value = true
+        } finally {
+            loading.value = false
+        }
+    }
+
     async function createOrt(payload: OrtPayload): Promise<void> {
         await ortService.createOrt(payload)
         await loadOrte(true)
@@ -72,6 +90,7 @@ export const useOrteStore = defineStore('orte', () => {
         totalRecords,
         load: loadOrte,
         loadPage: loadOrtePage,
+        search: searchOrte,
         create: createOrt,
         update: updateOrt,
         remove: deleteOrt
