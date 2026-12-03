@@ -5,12 +5,15 @@ import { useFormState } from '@/admin/composables/useFormState'
 import { createUserForm, toUserPayload, validateUserForm } from '@/admin/forms/partnerForm'
 import { MIN_PASSWORT_LAENGE } from '@/admin/forms/validation'
 import type { Partner, UserCreatePayload } from '@/types'
-import { watch } from 'vue'
+import { ref, watch } from 'vue'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
     partner: Partner | null
+    partners?: Partner[]
     saving: boolean
-}>()
+}>(), {
+    partners: () => []
+})
 
 const visible = defineModel<boolean>('visible', { required: true })
 
@@ -19,21 +22,58 @@ const emit = defineEmits<{
 }>()
 
 const { form, errors, reset, submit } = useFormState(createUserForm, validateUserForm)
+const selectedPartnerIds = ref<number[]>(props.partner ? [props.partner.id] : [])
+const partnerError = ref('')
 
 watch(visible, (isOpen) => {
-    if (isOpen) reset()
+    if (!isOpen) return
+
+    reset()
+    selectedPartnerIds.value = props.partner ? [props.partner.id] : []
+    partnerError.value = ''
+})
+
+watch(selectedPartnerIds, (partnerIds) => {
+    if (partnerIds.length > 0) partnerError.value = ''
 })
 
 function onSubmit(): void {
-    if (props.partner && submit()) {
-        emit('save', toUserPayload(form.value, props.partner.id))
+    if (selectedPartnerIds.value.length === 0) {
+        partnerError.value = 'Bitte mindestens einen Partner auswählen.'
+        return
+    }
+
+    partnerError.value = ''
+    if (submit()) {
+        emit('save', toUserPayload(form.value, selectedPartnerIds.value))
     }
 }
 </script>
 
 <template>
-    <FormDialog v-model:visible="visible" :header="`Benutzer für ${partner?.name ?? ''} anlegen`" submit-label="Anlegen" :saving="saving" @submit="onSubmit">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <FormDialog
+        v-model:visible="visible"
+        :header="partner ? `Benutzer für ${partner.name} anlegen` : 'Nutzer hinzufügen'"
+        submit-label="Anlegen"
+        :saving="saving"
+        @submit="onSubmit"
+    >
+        <FormField id="user-partner" label="Partner" required :error="partnerError">
+            <MultiSelect
+                v-model="selectedPartnerIds"
+                input-id="user-partner"
+                :options="partners"
+                option-label="name"
+                option-value="id"
+                :invalid="!!partnerError"
+                display="chip"
+                filter
+                placeholder="Partner auswählen"
+                fluid
+            />
+        </FormField>
+
+        <div class="flex flex-col md:flex-row gap-4">
             <FormField id="user-vorname" label="Vorname">
                 <InputText id="user-vorname" v-model.trim="form.vorname" autocomplete="off" fluid />
             </FormField>
@@ -56,7 +96,7 @@ function onSubmit(): void {
 
         <div class="flex items-center gap-3">
             <ToggleSwitch v-model="form.admin" input-id="user-admin" />
-            <label for="user-admin">Administrator des Partners</label>
+            <label for="user-admin">Administrator</label>
         </div>
     </FormDialog>
 </template>

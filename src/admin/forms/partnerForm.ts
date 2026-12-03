@@ -29,12 +29,12 @@ export function validateUserForm(form: UserForm): FormErrors<UserForm> {
     return errors
 }
 
-export function toUserPayload(form: UserForm, partnerId: number): UserCreatePayload {
+export function toUserPayload(form: UserForm, partnerIds: number[]): UserCreatePayload {
     return {
         ...form,
         username: form.username.trim(),
         email: form.email.trim(),
-        partner_id: partnerId
+        partner_ids: [...partnerIds]
     }
 }
 
@@ -44,7 +44,7 @@ export function createUserEditForm(user: User | null): UserEditForm {
         vorname: user?.vorname ?? '',
         nachname: user?.nachname ?? '',
         admin: user?.admin ?? false,
-        partner_id: user?.partner_id ?? null
+        partner_ids: [...(user?.partner_ids ?? [])]
     }
 }
 
@@ -58,6 +58,6 @@ export function toUserUpdatePayload(form: UserEditForm): UserUpdatePayload {
         vorname: form.vorname.trim() || null,
         nachname: form.nachname.trim() || null,
         admin: form.admin,
-        partner_id: form.partner_id
+        partner_ids: [...form.partner_ids]
     }
 }

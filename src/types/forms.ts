@@ -66,7 +66,7 @@ export type UserEditForm = {
     vorname: string
     nachname: string
     admin: boolean
-    partner_id: number | null
+    partner_ids: number[]
 }
 
 export type ProfilForm = {

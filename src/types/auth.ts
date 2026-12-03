@@ -15,7 +15,6 @@ export type CurrentUser = User & {
     email: string
     vorname: string
     nachname: string
-    partner_id: number | null
     admin: boolean
     superadmin: boolean
 }

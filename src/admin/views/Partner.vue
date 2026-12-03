@@ -77,5 +77,5 @@ function namensListe(eintraege: { bezeichnung: string }[]): string {
 
     <PartnerDialog v-model:visible="partnerDialogVisible" :item="selectedPartner" :saving="partnerSaving" @save="onSavePartner" />
 
-    <UserDialog v-model:visible="userDialogVisible" :partner="userPartner" :saving="userSaving" @save="onSaveUser" />
+    <UserDialog v-model:visible="userDialogVisible" :partner="userPartner" :partners="partnerStore.items" :saving="userSaving" @save="onSaveUser" />
 </template>

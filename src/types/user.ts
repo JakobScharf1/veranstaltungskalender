@@ -4,7 +4,7 @@ export type User = {
     email: string
     vorname?: string | null
     nachname?: string | null
-    partner_id: number | null
+    partner_ids: number[]
     admin: boolean
 }
 
@@ -14,16 +14,16 @@ export type UserUpdatePayload = {
     nachname: string | null
     email: string
     admin: boolean
-    partner_id: number | null
+    partner_ids: number[]
 }
 
-/** Body für POST /users (nur Admin) */
+/** Body für POST /users */
 export type UserCreatePayload = {
     username: string
     email: string
-    vorname?: string
-    nachname?: string
-    partner_id: number
+    vorname: string
+    nachname: string
+    partner_ids: number[]
     admin: boolean
     /** Mindestens 8 Zeichen */
     password: string

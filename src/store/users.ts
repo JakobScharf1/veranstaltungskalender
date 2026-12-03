@@ -1,5 +1,5 @@
 import { userService } from '@/services/userService'
-import type { User, UserUpdatePayload } from '@/types'
+import type { User, UserCreatePayload, UserUpdatePayload } from '@/types'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
@@ -36,10 +36,15 @@ export const useUsersStore = defineStore('users', () => {
         await load()
     }
 
+    async function create(payload: UserCreatePayload): Promise<void> {
+        await userService.createUser(payload)
+        await load()
+    }
+
     async function remove(id: number): Promise<void> {
         await userService.deleteUser(id)
         await load()
     }
 
-    return { items, loading, load, search, update, remove }
+    return { items, loading, load, search, create, update, remove }
 })

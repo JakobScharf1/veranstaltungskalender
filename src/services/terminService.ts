@@ -11,7 +11,7 @@ export const terminService = {
         if (auth.isSuperadmin) {
             return apiClient.get('/search/termine', { q: q, limit: 50 })    
         } else {
-            const partnerId = auth.user?.partner_id ? auth.user?.partner_id : import.meta.env.VITE_PARTNER_ID
+            const partnerId = auth.user?.partner_ids[0] ?? import.meta.env.VITE_PARTNER_ID
             return apiClient.get('/search/termine', { q: q, limit: 50, partner_id: partnerId })
         }
     },

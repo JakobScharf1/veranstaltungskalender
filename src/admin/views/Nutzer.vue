@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AdminListCard from '@/admin/components/common/AdminListCard.vue'
 import RowActions from '@/admin/components/common/RowActions.vue'
+import UserDialog from '@/admin/components/partner/UserDialog.vue'
 import UserEditDialog from '@/admin/components/user/UserEditDialog.vue'
 import { tableDefaults } from '@/admin/config/table'
 import { useAdminFeedback } from '@/admin/composables/useAdminFeedback'
@@ -8,7 +9,7 @@ import { useEditDialog } from '@/admin/composables/useEditDialog'
 import { useAuthStore } from '@/store/auth'
 import { usePartnerStore } from '@/store/partner'
 import { useUsersStore } from '@/store/users'
-import type { User, UserUpdatePayload } from '@/types'
+import type { User, UserCreatePayload, UserUpdatePayload } from '@/types'
 import { onMounted } from 'vue'
 
 const authStore = useAuthStore()
@@ -16,6 +17,12 @@ const partnerStore = usePartnerStore()
 const usersStore = useUsersStore()
 const { run, confirmDelete } = useAdminFeedback()
 const { visible, selected, saving, openEdit, save } = useEditDialog<User>()
+const {
+    visible: createVisible,
+    saving: createSaving,
+    openCreate: openCreateUser,
+    save: saveCreateUser
+} = useEditDialog<UserCreatePayload>()
 
 onMounted(() => {
     void run(() => usersStore.load())
@@ -30,14 +37,14 @@ function istEigenerAccount(user: User): boolean {
     return user.id === authStore.user?.id
 }
 
-function partnerName(partnerId: number | null): string {
-    if (partnerId === null) return '-'
-    return partnerStore.items.find((partner) => partner.id === partnerId)?.name ?? `Partner #${partnerId}`
+function partnerName(partnerIds: number[]): string {
+    if (partnerIds.length === 0) return '-'
+    return partnerIds.map((partnerId) => partnerStore.items.find((partner) => partner.id === partnerId)?.name ?? `Partner #${partnerId}`).join(', ')
 }
 
 function rollenName(user: User): string {
     if (authStore.isSuperadmin && istEigenerAccount(user)) return 'Superadmin'
-    return user.admin ? 'Partner-Admin' : 'Nutzer'
+    return user.admin ? 'Administrator' : 'Nutzer'
 }
 
 function onSave(payload: UserUpdatePayload): void {
@@ -47,13 +54,17 @@ function onSave(payload: UserUpdatePayload): void {
     void save(() => run(() => usersStore.update(user.id, payload), 'Nutzer wurde aktualisiert.'))
 }
 
+function onCreateUser(payload: UserCreatePayload): void {
+    void saveCreateUser(() => run(() => usersStore.create(payload), `Nutzer „${payload.username}" wurde hinzugefügt.`))
+}
+
 function onDelete(user: User): void {
     confirmDelete(`Möchtest du den Nutzer „${user.username}" wirklich löschen?`, () => usersStore.remove(user.id), 'Nutzer wurde gelöscht.')
 }
 </script>
 
 <template>
-    <AdminListCard titel="Nutzer" @search="onSearch">
+    <AdminListCard titel="Nutzer" :create-label="authStore.isSuperadmin ? 'Nutzer hinzufügen' : undefined" @create="openCreateUser" @search="onSearch">
         <DataTable v-bind="tableDefaults" :value="usersStore.items" :loading="usersStore.loading">
             <template #empty>Keine Nutzer vorhanden.</template>
 
@@ -66,7 +77,7 @@ function onDelete(user: User): void {
             <Column field="email" header="E-Mail" />
 
             <Column header="Partner">
-                <template #body="{ data }: { data: User }">{{ partnerName(data.partner_id) }}</template>
+                <template #body="{ data }: { data: User }">{{ partnerName(data.partner_ids) }}</template>
             </Column>
 
             <Column header="Rolle">
@@ -89,5 +100,14 @@ function onDelete(user: User): void {
         :is-superadmin="authStore.isSuperadmin"
         :saving="saving"
         @save="onSave"
+    />
+
+    <UserDialog
+        v-if="authStore.isSuperadmin"
+        v-model:visible="createVisible"
+        :partner="null"
+        :partners="partnerStore.items"
+        :saving="createSaving"
+        @save="onCreateUser"
     />
 </template>

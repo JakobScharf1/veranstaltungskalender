@@ -20,10 +20,17 @@ const emit = defineEmits<{
 }>()
 
 const { form, errors, reset, submit } = useFormState(() => createUserEditForm(props.user), validateUserEditForm)
+const partnerOptions = computed(() => {
+    const options = props.partners.map(({ id, name }) => ({ id, name }))
+    const knownPartnerIds = new Set(options.map((partner) => partner.id))
 
-const partnerLabel = computed(() => {
-    if (props.user?.partner_id == null) return 'Kein Partner'
-    return `Partner-ID ${props.user.partner_id}`
+    for (const partnerId of form.value.partner_ids) {
+        if (!knownPartnerIds.has(partnerId)) {
+            options.push({ id: partnerId, name: `Partner #${partnerId}` })
+        }
+    }
+
+    return options
 })
 
 watch(visible, (isOpen) => {
@@ -54,26 +61,24 @@ function onSubmit(): void {
             <InputText id="user-edit-email" v-model.trim="form.email" type="email" :invalid="!!errors.email" autocomplete="email" fluid />
         </FormField>
 
-        <FormField v-if="isSuperadmin" id="user-edit-partner" label="Partner">
-            <Select
-                v-model="form.partner_id"
+        <FormField id="user-edit-partner" label="Partner">
+            <MultiSelect
+                v-model="form.partner_ids"
                 input-id="user-edit-partner"
-                :options="partners"
+                :options="partnerOptions"
                 option-label="name"
                 option-value="id"
-                placeholder="Kein Partner"
-                show-clear
+                :disabled="!isSuperadmin"
+                display="chip"
                 filter
+                placeholder="Partner auswählen"
                 fluid
             />
-        </FormField>
-        <FormField v-else id="user-edit-partner" label="Partner">
-            <InputText id="user-edit-partner" :model-value="partnerLabel" disabled fluid />
         </FormField>
 
         <div class="flex items-center gap-3">
             <ToggleSwitch v-model="form.admin" input-id="user-edit-admin" />
-            <label for="user-edit-admin">Partner-Admin</label>
+            <label for="user-edit-admin">Administrator</label>
         </div>
     </FormDialog>
 </template>
