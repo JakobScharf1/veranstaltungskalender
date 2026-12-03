@@ -70,7 +70,7 @@ export const apiClient = {
     put<T = void>(path: string, body: object): Promise<T> {
         return request<T>('PUT', path, { body })
     },
-    delete<T = void>(path: string): Promise<T> {
-        return request<T>('DELETE', path)
+    delete<T = void>(path: string, body?: object): Promise<T> {
+        return request<T>('DELETE', path, { body })
     }
 }

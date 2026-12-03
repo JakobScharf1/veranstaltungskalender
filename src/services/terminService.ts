@@ -25,7 +25,7 @@ export const terminService = {
     updateTermin(id: number, payload: TerminUpdatePayload): Promise<void> {
         return apiClient.put(`/termine/${id}`, payload)
     },
-    deleteTermin(id: number): Promise<void> {
-        return apiClient.delete(`/termine/${id}`)
+    deleteTermine(ids: number[]): Promise<void> {
+        return apiClient.delete('/termine', { ids })
     }
 }

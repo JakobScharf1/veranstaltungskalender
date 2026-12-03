@@ -73,9 +73,9 @@ export const useTermineStore = defineStore('termine', () => {
         await loadTermine(true)
     }
 
-    async function deleteTermin(id: number): Promise<void> {
-        await terminService.deleteTermin(id)
-        const page = items.value.length === 1 && meta.value.current_page > 1 ? meta.value.current_page - 1 : meta.value.current_page
+    async function deleteTermine(ids: number[]): Promise<void> {
+        await terminService.deleteTermine(ids)
+        const page = items.value.length === ids.length && meta.value.current_page > 1 ? meta.value.current_page - 1 : meta.value.current_page
         await loadTermine(true, page, meta.value.per_page)
     }
 
@@ -93,6 +93,6 @@ export const useTermineStore = defineStore('termine', () => {
         searchTermine,
         create: createTermin,
         update: updateTermin,
-        remove: deleteTermin
+        remove: deleteTermine
     }
 })

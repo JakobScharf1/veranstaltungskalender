@@ -35,18 +35,18 @@ function onSave(form: TerminForm): void {
 }
 
 function onDelete(termin: Termin): void {
-    confirmDelete(`Möchtest du den Termin „${terminBezeichnung(termin)}" wirklich löschen?`, () => termineStore.remove(termin.id), 'Termin wurde gelöscht.')
+    confirmDelete(`Möchtest du den Termin „${terminBezeichnung(termin)}" wirklich löschen?`, () => termineStore.remove([termin.id]), 'Termin wurde gelöscht.')
 }
 
 function onDeleteSelected(): void {
-    const termine = selectedTermine.value
+    const ids = selectedTermine.value.map((termin) => termin.id)
 
     async function deleteAll(): Promise<void> {
-        await Promise.all(termine.map((termin) => termineStore.remove(termin.id)))
+        await termineStore.remove(ids)
         selectedTermine.value = []
     }
 
-    confirmDelete(`Möchtest du die ${termine.length} ausgewählten Termine wirklich löschen?`, deleteAll, 'Termine wurden gelöscht.')
+    confirmDelete(`Möchtest du die ${ids.length} ausgewählten Termine wirklich löschen?`, deleteAll, 'Termine wurden gelöscht.')
 }
 
 function searchTermine(query: string): void {
