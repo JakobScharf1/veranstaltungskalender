@@ -8,15 +8,24 @@ export function createTerminForm(item: Termin | null, veranstaltungId: number | 
         start: item ? parseApiDateTime(item.start) : null,
         ende: item?.ende ? parseApiDateTime(item.ende) : null,
         allday: item?.allday ?? false,
-        info: item?.info ?? ''
+        info: item?.info ?? '',
+        wiederholung: {
+            aktiv: false,
+            frequenz: 'weekly',
+            intervall: 1,
+            wochentage: [],
+            endeTyp: 'never',
+            endeAm: null,
+            anzahl: 10
+        }
     }
 }
 
 /** @param isEdit Beim Bearbeiten (PUT) ist `ende` laut API Pflicht. */
 export function validateTerminForm(form: TerminForm, isEdit: boolean): FormErrors<TerminForm> {
     const errors: FormErrors<TerminForm> = {}
-    if (form.veranstaltung === null) errors.veranstaltung = PFLICHTFELD
-    if (form.start === null) errors.start = PFLICHTFELD
+    if (form.veranstaltung === null || form.veranstaltung === undefined) errors.veranstaltung = PFLICHTFELD
+    if (!(form.start instanceof Date) || Number.isNaN(form.start.getTime())) errors.start = PFLICHTFELD
     if (form.start && form.ende && form.ende < form.start) errors.ende = 'Das Ende darf nicht vor dem Start liegen.'
     return errors
 }
@@ -28,7 +37,13 @@ function normalizeDate(date: Date, allday: boolean): Date {
 }
 
 export function toTerminCreatePayload(form: TerminForm): TerminCreatePayload {
-    if (form.veranstaltung === null || form.start === null) {
+    console.log("Form", form)
+    if (
+        form.veranstaltung === null
+        || form.veranstaltung === undefined
+        || !(form.start instanceof Date)
+        || Number.isNaN(form.start.getTime())
+    ) {
         throw new Error('Formular ist unvollständig.')
     }
 

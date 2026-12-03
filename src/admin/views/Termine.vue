@@ -6,8 +6,9 @@ import { desktopOnlyColumn, tableDefaults } from '@/admin/config/table'
 import { useAdminFeedback } from '@/admin/composables/useAdminFeedback'
 import { useEditDialog } from '@/admin/composables/useEditDialog'
 import { toTerminCreatePayload, toTerminUpdatePayload } from '@/admin/forms/terminForm'
+import { toTerminSerieCreatePayload } from '@/admin/forms/terminSeries'
 import { useTermineStore } from '@/store/termine'
-import type { Termin, TerminForm } from '@/types'
+import type { Termin, TerminSavePayload } from '@/types'
 import { formatTerminRange } from '@/utils/date'
 import { onMounted, ref } from 'vue'
 
@@ -27,11 +28,25 @@ function terminBezeichnung(termin: Termin): string {
     return `${termin.veranstaltung.titel} (${formatTerminRange(termin)})`
 }
 
-function onSave(form: TerminForm): void {
+function onSave({ form, isSerie }: TerminSavePayload): void {
     const item = selected.value
-    const action = item ? () => termineStore.update(item.id, toTerminUpdatePayload(item.id, form)) : () => termineStore.create(toTerminCreatePayload(form))
+    let action: () => Promise<void>
+    if (isSerie) {
+        action = () => termineStore.createSerie(toTerminSerieCreatePayload(form))
+    } else if (item) {
+        action = () => termineStore.update(item.id, toTerminUpdatePayload(item.id, form))
+    } else {
+        action = () => termineStore.create(toTerminCreatePayload(form))
+    }
 
-    void save(() => run(action, 'Termin wurde gespeichert.'))
+    const successMessage = isSerie ? 'Terminserie wurde gespeichert.' : 'Termin wurde gespeichert.'
+    void save(() => run(action, successMessage))
+}
+
+function terminSerienTooltip(termin: Termin): string {
+    return termin.modified_from_series
+        ? 'Einzeltermin aus einer Serie; individuell geändert'
+        : 'Teil einer Terminserie'
 }
 
 function onDelete(termin: Termin): void {
@@ -88,7 +103,20 @@ function searchTermine(query: string): void {
             <Column selection-mode="multiple" />
 
             <Column header="Datum">
-                <template #body="{ data }: { data: Termin }">{{ formatTerminRange(data) }}</template>
+                <template #body="{ data }: { data: Termin }">
+                    <div class="inline-flex items-center gap-2">
+                        <span>{{ formatTerminRange(data) }}</span>
+                        <span
+                            v-if="data.serie_id !== null && data.serie_id !== undefined"
+                            v-tooltip.top="terminSerienTooltip(data)"
+                            class="inline-flex items-center gap-1 text-primary"
+                            role="img"
+                            :aria-label="terminSerienTooltip(data)"
+                        >
+                            <i class="pi pi-clock text-xs" aria-hidden="true"></i>
+                        </span>
+                    </div>
+                </template>
             </Column>
 
             <Column header="Veranstaltung">
@@ -115,5 +143,11 @@ function searchTermine(query: string): void {
         </DataTable>
     </AdminListCard>
 
-    <TerminDialog v-model:visible="visible" :item="selected" :saving="saving" @save="onSave" :veranstaltung-id="selected?.veranstaltung.id" />
+    <TerminDialog
+        v-model:visible="visible"
+        :item="selected"
+        :saving="saving"
+        @save="onSave"
+        :veranstaltung-id="selected?.veranstaltung.id"
+    />
 </template>

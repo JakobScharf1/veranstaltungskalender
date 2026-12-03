@@ -7,9 +7,10 @@ import { desktopOnlyColumn, tableDefaults } from '@/admin/config/table'
 import { useAdminFeedback } from '@/admin/composables/useAdminFeedback'
 import { useEditDialog } from '@/admin/composables/useEditDialog'
 import { toTerminCreatePayload } from '@/admin/forms/terminForm'
+import { toTerminSerieCreatePayload } from '@/admin/forms/terminSeries'
 import { useEreignisseStore } from '@/store/ereignisse'
 import { useTermineStore } from '@/store/termine'
-import type { Ereignis, EreignisPayload, TerminForm } from '@/types'
+import type { Ereignis, EreignisPayload, TerminSavePayload } from '@/types'
 import { onMounted } from 'vue'
 
 const ereignisseStore = useEreignisseStore()
@@ -47,8 +48,13 @@ function onDeleteEreignis(item: Ereignis): void {
     confirmDelete(`Möchtest du die Veranstaltung „${item.titel}" wirklich löschen?`, () => ereignisseStore.remove(item.id), 'Veranstaltung wurde gelöscht.')
 }
 
-function onSaveTermin(form: TerminForm): void {
-    void saveTermin(() => run(() => termineStore.create(toTerminCreatePayload(form)), 'Termin wurde angelegt.'))
+function onSaveTermin({ form, isSerie }: TerminSavePayload): void {
+    const action = isSerie
+        ? () => termineStore.createSerie(toTerminSerieCreatePayload(form))
+        : () => termineStore.create(toTerminCreatePayload(form))
+    const successMessage = isSerie ? 'Terminserie wurde angelegt.' : 'Termin wurde angelegt.'
+
+    void saveTermin(() => run(action, successMessage))
 }
 </script>
 

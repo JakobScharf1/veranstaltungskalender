@@ -40,6 +40,25 @@ export type TerminForm = {
     ende: Date | null
     allday: boolean
     info: string
+    wiederholung: TerminWiederholungForm
+}
+
+export type TerminSavePayload = {
+    form: TerminForm
+    isSerie: boolean
+}
+
+export type TerminWiederholungsFrequenz = 'daily' | 'weekly' | 'monthly' | 'yearly'
+export type TerminWiederholungsEnde = 'never' | 'date' | 'count'
+
+export type TerminWiederholungForm = {
+    aktiv: boolean
+    frequenz: TerminWiederholungsFrequenz
+    intervall: number
+    wochentage: number[]
+    endeTyp: TerminWiederholungsEnde
+    endeAm: Date | null
+    anzahl: number
 }
 
 export type KategorieForm = {

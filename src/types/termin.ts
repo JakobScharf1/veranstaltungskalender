@@ -6,6 +6,8 @@ export type ApiDateTime = string
 export type Termin = {
     id: number
     veranstaltung: Ereignis
+    serie_id?: number | null
+    modified_from_series?: boolean
     start: ApiDateTime
     ende?: ApiDateTime | null
     allday: boolean
@@ -31,6 +33,17 @@ export type TerminCreatePayload = {
 export type TerminUpdatePayload = TerminCreatePayload & {
     id: number
     ende: ApiDateTime
+}
+
+/** Body für POST /serien */
+export type TerminSerieCreatePayload = {
+    veranstaltung: number
+    rrule: string
+    dtstart: ApiDateTime
+    duration_minutes: number
+    allday: boolean
+    info?: string
+    exdates: string[]
 }
 
 /** Query-Parameter für GET /termine */

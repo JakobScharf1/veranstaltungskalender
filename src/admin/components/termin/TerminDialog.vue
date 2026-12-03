@@ -4,10 +4,11 @@ import FormField from '@/admin/components/common/FormField.vue'
 import { toEreignisOption } from '@/admin/config/options'
 import { useFormState } from '@/admin/composables/useFormState'
 import { createTerminForm, validateTerminForm } from '@/admin/forms/terminForm'
+import { describeTerminWiederholung, validateTerminWiederholung } from '@/admin/forms/terminSeries'
 import { fetchAllResourceItems } from '@/services/api/resourceCollection'
 import { terminService } from '@/services/terminService'
 import { useEreignisseStore } from '@/store/ereignisse'
-import type { Termin, TerminForm } from '@/types'
+import type { Termin, TerminForm, TerminSavePayload, TerminWiederholungsEnde, TerminWiederholungsFrequenz } from '@/types'
 import { formatTerminRange } from '@/utils/date'
 import { computed, onMounted, ref, watch } from 'vue'
 
@@ -25,14 +26,37 @@ const visible = defineModel<boolean>('visible', { required: true })
 
 /** Gibt den validierten Formularzustand zurück; das Payload hängt vom Modus (POST/PUT) ab. */
 const emit = defineEmits<{
-    save: [form: TerminForm]
+    save: [payload: TerminSavePayload]
 }>()
 
 const ereignisseStore = useEreignisseStore()
 const ereignisOptions = computed(() => ereignisseStore.items.map(toEreignisOption))
 
+const today = ref<Date>(new Date())
+
 const isEdit = computed(() => props.item !== null)
 const showExistingTermine = computed(() => !isEdit.value && props.veranstaltungId !== null)
+const recurrenceError = ref<string | null>(null)
+const recurrenceFrequencyOptions: { label: string; value: TerminWiederholungsFrequenz }[] = [
+    { label: 'Täglich', value: 'daily' },
+    { label: 'Wöchentlich', value: 'weekly' },
+    { label: 'Monatlich', value: 'monthly' },
+    { label: 'Jährlich', value: 'yearly' }
+]
+const recurrenceEndOptions: { label: string; value: TerminWiederholungsEnde }[] = [
+    { label: 'Nach 2 Jahren (Standard)', value: 'never' },
+    { label: 'Am Datum', value: 'date' },
+    { label: 'Nach Anzahl Terminen', value: 'count' }
+]
+const weekdayOptions = [
+    { label: 'Mo', value: 0 },
+    { label: 'Di', value: 1 },
+    { label: 'Mi', value: 2 },
+    { label: 'Do', value: 3 },
+    { label: 'Fr', value: 4 },
+    { label: 'Sa', value: 5 },
+    { label: 'So', value: 6 }
+]
 const existingTermine = ref<Termin[]>([])
 const existingTermineLoading = ref(false)
 const existingTermineError = ref<string | null>(null)
@@ -42,6 +66,74 @@ const { form, errors, reset, submit } = useFormState(
     () => createTerminForm(props.item, props.veranstaltungId),
     (terminForm) => validateTerminForm(terminForm, isEdit.value)
 )
+const timePattern = /^([01]\d|2[0-3]):([0-5]\d)$/
+const startTimeValue = ref('')
+const endTimeValue = ref('')
+const startTimeError = ref<string | undefined>(undefined)
+const endTimeError = ref<string | undefined>(undefined)
+const startDatePickerValue = computed<Date | null>({
+    get: () => form.value.start,
+    set: (date) => {
+        form.value.start = date ? combineDateAndTime(date, startTimeValue.value, form.value.start) : null
+    }
+})
+const endDatePickerValue = computed<Date | null>({
+    get: () => form.value.ende,
+    set: (date) => {
+        form.value.ende = date ? combineDateAndTime(date, endTimeValue.value, form.value.ende) : null
+    }
+})
+const startTimeInputValue = computed<string | null>({
+    get: () => startTimeValue.value,
+    set: (time) => {
+        const value = time ?? ''
+        startTimeValue.value = value
+        startTimeError.value = validateTimeInput(value)
+        if (form.value.start && !startTimeError.value) {
+            form.value.start = combineDateAndTime(form.value.start, value, form.value.start)
+        }
+    }
+})
+const endTimeInputValue = computed<string | null>({
+    get: () => endTimeValue.value,
+    set: (time) => {
+        const value = time ?? ''
+        endTimeValue.value = value
+        endTimeError.value = validateTimeInput(value)
+        if (form.value.ende && !endTimeError.value) {
+            form.value.ende = combineDateAndTime(form.value.ende, value, form.value.ende)
+        }
+    }
+})
+const recurrenceMinDate = computed(() => {
+    const start = form.value.start
+    if (!(start instanceof Date) || Number.isNaN(start.getTime())) return undefined
+    return new Date(start.getFullYear(), start.getMonth(), start.getDate())
+})
+const recurrenceMaxDate = computed(() => {
+    if (!recurrenceMinDate.value) return undefined
+    const maxDate = new Date(recurrenceMinDate.value)
+    maxDate.setFullYear(maxDate.getFullYear() + 2)
+    return maxDate
+})
+
+function formatTime(date: Date): string {
+    return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+}
+
+function validateTimeInput(value: string): string | undefined {
+    if (value === '') return undefined
+    return timePattern.test(value) ? undefined : 'Bitte geben Sie eine gültige Uhrzeit im Format HH:mm ein.'
+}
+
+function combineDateAndTime(date: Date, time: string, fallbackDate: Date | null): Date {
+    const combined = new Date(date)
+    const match = time.match(timePattern)
+    const hours = match ? Number(match[1]) : time === '' ? 0 : fallbackDate?.getHours() ?? 0
+    const minutes = match ? Number(match[2]) : time === '' ? 0 : fallbackDate?.getMinutes() ?? 0
+    combined.setHours(hours, minutes, 0, 0)
+    return combined
+}
 
 onMounted(() => {
     void ereignisseStore.load()
@@ -78,18 +170,63 @@ watch([visible, showExistingTermine, () => props.veranstaltungId], ([isOpen, sho
 })
 
 watch(visible, (isOpen) => {
-    if (isOpen) reset()
-})
+    if (isOpen) {
+        reset()
+        recurrenceError.value = null
+        startTimeValue.value = form.value.start ? formatTime(form.value.start) : ''
+        endTimeValue.value = form.value.ende ? formatTime(form.value.ende) : ''
+        startTimeError.value = undefined
+        endTimeError.value = undefined
+    }
+}, { immediate: true })
+
+watch(
+    [
+        () => form.value.wiederholung.aktiv,
+        () => form.value.wiederholung.frequenz,
+        () => form.value.start,
+        () => form.value.wiederholung.intervall,
+        () => form.value.wiederholung.wochentage.join(','),
+        () => form.value.wiederholung.endeTyp,
+        () => form.value.wiederholung.endeAm,
+        () => form.value.wiederholung.anzahl
+    ],
+    ([isActive, frequency, start]) => {
+        recurrenceError.value = null
+        if (!isActive) {
+            return
+        }
+
+        if (frequency === 'weekly' && start && form.value.wiederholung.wochentage.length === 0) {
+            form.value.wiederholung.wochentage = [(start.getDay() + 6) % 7]
+        }
+    }
+)
 
 function onSubmit(): void {
-    if (submit()) {
-        emit('save', form.value)
+    const formIsValid = submit()
+    recurrenceError.value = form.value.wiederholung.aktiv
+        ? validateTerminWiederholung(form.value.wiederholung, form.value.start)
+        : null
+
+    const timesAreValid = form.value.allday || (!startTimeError.value && !endTimeError.value)
+    if (formIsValid && !recurrenceError.value && timesAreValid) {
+        emit('save', {
+            form: form.value,
+            isSerie: !isEdit.value && form.value.wiederholung.aktiv
+        })
     }
 }
 </script>
 
 <template>
-    <FormDialog v-model:visible="visible" :header="item ? 'Termin bearbeiten' : 'Termin anlegen'" :saving="saving" @submit="onSubmit">
+    <FormDialog
+        v-model:visible="visible"
+        :header="item ? 'Termin bearbeiten' : 'Termin anlegen'"
+        :saving="saving"
+        disable-enter-submit
+        @submit="onSubmit"
+    >
         <FormField id="termin-veranstaltung" label="Veranstaltung" required :error="errors.veranstaltung">
             <Select
                 v-model="form.veranstaltung"
@@ -107,7 +244,7 @@ function onSubmit(): void {
             />
             <small class="text-gray-500">Veranstalter und Kategorien sind nur über die Veranstaltung änderbar.</small>
 
-            <small v-if="showExistingTermine && existingTermine.length === 0" class="text-gray-500">Noch keine Termine vorhanden.</small>
+            <small v-if="showExistingTermine && existingTermine.length === 0" class="text-gray-500">Noch keine Termine für diese Veranstaltung vorhanden.</small>
 
             <section v-else-if="showExistingTermine && existingTermine.length > 0" class="mt-2 rounded-md border border-surface-200 p-3" aria-labelledby="existing-termine-heading">
                 <h3 id="existing-termine-heading" class="mb-2 text-sm font-semibold">Bereits vorhandene Termine</h3>
@@ -127,40 +264,155 @@ function onSubmit(): void {
         </div>
 
         <div class="flex flex-col md:flex-row gap-4">
-            <FormField class="md:flex-1" id="termin-start" label="Beginn" required :error="errors.start">
-                <DatePicker
-                    v-model="form.start"
-                    input-id="termin-start"
-                    :show-time="!form.allday"
-                    :manual-input="true"
-                    hour-format="24"
-                    date-format="dd.mm.yy"
-                    :placeholder="form.allday ? 'TT.MM.JJJJ' : 'TT.MM.JJJJ HH:mm'"
-                    :pt="{ pcInputText: { root: { inputmode: 'text' } } }"
-                    :invalid="!!errors.start"
-                    show-icon
-                    fluid
-                />
-            </FormField>
+            <div class="flex flex-col md:flex-row gap-4">
+                <FormField id="termin-start" label="Beginn am" required :error="errors.start">
+                    <DatePicker
+                        v-model="startDatePickerValue"
+                        input-id="termin-start"
+                        :manual-input="true"
+                        :min-date="today"
+                        date-format="dd.mm.yy"
+                        placeholder="TT.MM.JJJJ"
+                        :pt="{ pcInputText: { root: { inputmode: 'text' } } }"
+                        :invalid="!!errors.start"
+                        show-icon
+                        fluid
+                    />
+                </FormField>
+                <FormField v-if="!form.allday" id="termin-start-uhrzeit" label="Beginn um" hint="z. B. 14:30" :error="startTimeError">
+                    <InputMask
+                        v-model="startTimeInputValue"
+                        id="termin-start-uhrzeit"
+                        mask="99:99"
+                        :auto-clear="false"
+                        placeholder="HH:mm"
+                        :invalid="!!startTimeError"
+                        fluid
+                    />
+                </FormField>
+            </div>
 
-            <FormField class="md:flex-1" id="termin-ende" label="Ende" :error="errors.ende">
-                <DatePicker
-                    v-model="form.ende"
-                    input-id="termin-ende"
-                    :show-time="!form.allday"
-                    :manual-input="true"
-                    :min-date="form.start ?? undefined"
-                    hour-format="24"
-                    date-format="dd.mm.yy"
-                    :placeholder="form.allday ? 'TT.MM.JJJJ' : 'TT.MM.JJJJ HH:mm'"
-                    :pt="{ pcInputText: { root: { inputmode: 'text' } } }"
-                    :invalid="!!errors.ende"
-                    show-icon
-                    :show-button-bar="!isEdit"
-                    fluid
-                />
-            </FormField>
+            <div class="flex flex-col md:flex-row gap-4">
+                <FormField id="termin-ende" label="Ende am" :error="errors.ende">
+                    <DatePicker
+                        v-model="endDatePickerValue"
+                        input-id="termin-ende"
+                        :manual-input="true"
+                        :min-date="recurrenceMinDate"
+                        date-format="dd.mm.yy"
+                        placeholder="TT.MM.JJJJ"
+                        :pt="{ pcInputText: { root: { inputmode: 'text' } } }"
+                        :invalid="!!errors.ende"
+                        show-icon
+                        :show-button-bar="!isEdit"
+                        fluid
+                    />
+                </FormField>
+                <FormField v-if="!form.allday" id="termin-ende-uhrzeit" label="Ende um" hint="z. B. 16:00" :error="endTimeError">
+                    <InputMask
+                        v-model="endTimeInputValue"
+                        id="termin-ende-uhrzeit"
+                        mask="99:99"
+                        :auto-clear="false"
+                        placeholder="HH:mm"
+                        :invalid="!!endTimeError"
+                        fluid
+                    />
+                </FormField>
+            </div>
         </div>
+
+        <Message v-if="item?.serie_id !== null && item?.serie_id !== undefined" severity="info" :closable="false">
+            Dieser Termin gehört zu einer Serie. Änderungen hier gelten nur für diesen Termin.
+        </Message>
+
+        <section v-if="!isEdit" class="rounded-md border border-surface-200 p-3">
+            <div class="flex items-center gap-3">
+                <ToggleSwitch v-model="form.wiederholung.aktiv" input-id="termin-wiederholung" />
+                <label for="termin-wiederholung" class="font-semibold">Wiederholung einrichten</label>
+            </div>
+
+            <div v-if="form.wiederholung.aktiv" class="mt-4 flex flex-col gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <FormField id="termin-wiederholung-frequenz" label="Wiederholen">
+                        <Select
+                            v-model="form.wiederholung.frequenz"
+                            input-id="termin-wiederholung-frequenz"
+                            :options="recurrenceFrequencyOptions"
+                            option-label="label"
+                            option-value="value"
+                            fluid
+                        />
+                    </FormField>
+                    <FormField id="termin-wiederholung-intervall" label="Alle">
+                        <InputNumber
+                            v-model="form.wiederholung.intervall"
+                            input-id="termin-wiederholung-intervall"
+                            :min="1"
+                            :max-fraction-digits="0"
+                            show-buttons
+                            fluid
+                        />
+                    </FormField>
+                </div>
+
+                <FormField v-if="form.wiederholung.frequenz === 'weekly'" id="termin-wiederholung-wochentage" label="An diesen Tagen" hint="Der Starttag muss ausgewählt sein.">
+                    <div class="flex flex-wrap gap-x-4 gap-y-2">
+                        <label v-for="day in weekdayOptions" :key="day.value" class="inline-flex items-center gap-2">
+                            <Checkbox
+                                v-model="form.wiederholung.wochentage"
+                                :input-id="`termin-wiederholung-${day.value}`"
+                                :value="day.value"
+                            />
+                            <span>{{ day.label }}</span>
+                        </label>
+                    </div>
+                </FormField>
+
+                <FormField id="termin-wiederholung-ende" label="Serie endet">
+                    <Select
+                        v-model="form.wiederholung.endeTyp"
+                        input-id="termin-wiederholung-ende"
+                        :options="recurrenceEndOptions"
+                        option-label="label"
+                        option-value="value"
+                        fluid
+                    />
+                </FormField>
+
+                <FormField v-if="form.wiederholung.endeTyp === 'date'" id="termin-wiederholung-ende-am" label="Enddatum" required>
+                    <DatePicker
+                        v-model="form.wiederholung.endeAm"
+                        input-id="termin-wiederholung-ende-am"
+                        :min-date="recurrenceMinDate"
+                        :max-date="recurrenceMaxDate"
+                        :manual-input="true"
+                        date-format="dd.mm.yy"
+                        placeholder="TT.MM.JJJJ"
+                        show-icon
+                        fluid
+                    />
+                </FormField>
+
+                <FormField v-if="form.wiederholung.endeTyp === 'count'" id="termin-wiederholung-anzahl" label="Anzahl Termine" required>
+                    <InputNumber
+                        v-model="form.wiederholung.anzahl"
+                        input-id="termin-wiederholung-anzahl"
+                        :min="1"
+                        :max-fraction-digits="0"
+                        show-buttons
+                        fluid
+                    />
+                </FormField>
+
+                <Message v-if="recurrenceError" severity="error" :closable="false">
+                    {{ recurrenceError }}
+                </Message>
+                <Message severity="info" :closable="false">
+                    {{ describeTerminWiederholung(form.wiederholung, form.start) }}
+                </Message>
+            </div>
+        </section>
 
         <FormField id="termin-info" label="Hinweise zu diesem Termin">
             <Textarea id="termin-info" v-model="form.info" rows="3" autoResize fluid />
