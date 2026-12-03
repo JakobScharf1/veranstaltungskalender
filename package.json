@@ -21,7 +21,8 @@
         "primeflex": "^4.0.0",
         "primeicons": "^7.0.0",
         "primelocale": "^2.4.0",
-        "primevue": "^4.5.4",
+        "primevue": "^4.5.5",
+        "rrule": "^2.8.1",
         "tailwindcss-primeui": "^0.6.0",
         "typescript": "^6.0.3",
         "vue": "^3.4.34",
@@ -29,7 +30,7 @@
         "vue-tsc": "^3.3.4"
     },
     "devDependencies": {
-        "@primevue/auto-import-resolver": "^4.3.1",
+        "@primevue/auto-import-resolver": "^4.5.5",
         "@rushstack/eslint-patch": "^1.8.0",
         "@tailwindcss/vite": "^4.1.17",
         "@vitejs/plugin-vue": "^5.0.5",
