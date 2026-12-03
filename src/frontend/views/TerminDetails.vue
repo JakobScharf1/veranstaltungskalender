@@ -86,23 +86,24 @@
                             <p class="description-text">{{ termin.veranstaltung.info || 'Für diese Veranstaltung ist noch keine Beschreibung verfügbar.' }}</p>
                             <p v-if="termin.info" class="description-text mt-4">{{ termin.info }}</p>
 
-                            <Divider />
 
-                            <h3>Weitere Termine dieser Veranstaltung</h3>
-                            <div v-if="relatedTermine.length" class="related-list">
-                                <Card v-for="item in relatedTermine" :key="item.id" class="related-card">
-                                    <template #content>
-                                        <div class="related-card-content">
-                                            <div>
-                                                <strong>{{ formatTerminRange(item) }}</strong>
-                                                <p>{{ item.veranstaltung?.ort?.bezeichnung }}, {{ item.veranstaltung?.ort?.adresse?.ort }}</p>
+                            <template v-if="relatedTermine.length">
+                                <Divider />
+                                <h3>Weitere Termine dieser Veranstaltung</h3>
+                                <div class="related-list">
+                                    <Card v-for="item in relatedTermine" :key="item.id" class="related-card">
+                                        <template #content>
+                                            <div class="related-card-content">
+                                                <div>
+                                                    <strong>{{ formatTerminRange(item) }}</strong>
+                                                    <span class="whitespace-pre-line">{{ item.veranstaltung?.ort?.bezeichnung }}, {{ item.veranstaltung?.ort?.adresse?.ort }}</span>
+                                                </div>
+                                                <Button as="router-link" :to="detailLink(item)" label="Details" size="small" text :aria-label="`Details zum Termin am ${formatTerminRange(item)}`" />
                                             </div>
-                                            <Button as="router-link" :to="detailLink(item)" label="Details" size="small" text :aria-label="`Details zum Termin am ${formatTerminRange(item)}`" />
-                                        </div>
-                                    </template>
-                                </Card>
-                            </div>
-                            <p v-else class="muted-text">Für diese Veranstaltung gibt es derzeit keine weiteren Termine.</p>
+                                        </template>
+                                    </Card>
+                                </div>
+                            </template>
                         </section>
                     </div>
                 </template>
@@ -340,6 +341,7 @@ watch(terminId, () => {
 .description-text {
     line-height: 1.7;
     margin: 0;
+    white-space: pre-line;
 }
 
 .related-list {
