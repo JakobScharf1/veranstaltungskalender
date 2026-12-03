@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { useId, ref, watch, onBeforeUnmount } from 'vue'
 
-defineProps<{
+withDefaults(defineProps<{
     titel: string
     /** Beschriftung des Anlegen-Buttons; ohne Angabe wird kein Button angezeigt. */
     createLabel?: string
     termineSelected?: boolean
-}>()
+    useSearch?: boolean
+}>(), {
+    useSearch: true,
+})
 
 const emit = defineEmits<{
     create: []
@@ -30,7 +33,7 @@ onBeforeUnmount(() => clearTimeout(timer))
         <header class="flex flex-wrap items-center justify-between gap-3 mb-4">
             <h1 :id="headingId" class="text-xl font-semibold m-0">{{ titel }}</h1>
             <div class="flex flex-wrap gap-3">
-                <IconField>
+                <IconField v-if="useSearch">
                     <InputIcon class="pi pi-search"></InputIcon>
                     <InputText v-model="searchQuery" type="text" placeholder="Suchen" />
                 </IconField>

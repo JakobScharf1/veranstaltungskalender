@@ -27,45 +27,56 @@ export const router = createRouter({
                 {
                     path: 'termine',
                     name: 'termine',
-                    component: () => import('@/admin/views/Termine.vue')
+                    component: () => import('@/admin/views/Termine.vue'),
+                    meta: { rollen: ['user', 'admin', 'superadmin'] }
                 },
                 {
                     path: 'veranstaltungen',
                     name: 'veranstaltungen',
-                    component: () => import('@/admin/views/Veranstaltungen.vue')
+                    component: () => import('@/admin/views/Veranstaltungen.vue'),
+                    meta: { rollen: ['user', 'admin', 'superadmin'] }
                 },
                 {
                     path: 'orte',
                     name: 'orte',
-                    component: () => import('@/admin/views/Orte.vue')
+                    component: () => import('@/admin/views/Orte.vue'),
+                    meta: { rollen: ['user', 'admin', 'superadmin'] }
                 },
                 {
                     path: 'veranstalter',
                     name: 'veranstalter',
                     component: () => import('@/admin/views/Veranstalter.vue'),
+                    meta: { rollen: ['admin', 'superadmin'] }
                 },
                 {
                     path: 'nutzer',
                     name: 'nutzer',
                     component: () => import('@/admin/views/Nutzer.vue'),
-                    meta: { rolle: 'admin' }
+                    meta: { rollen: ['admin', 'superadmin'] }
                 },
                 {
                     path: 'kategorien',
                     name: 'kategorien',
                     component: () => import('@/admin/views/Kategorien.vue'),
-                    meta: { rolle: 'admin' }
+                    meta: { rollen: ['admin', 'superadmin'] }
                 },
                 {
                     path: 'partner',
                     name: 'partner',
                     component: () => import('@/admin/views/Partner.vue'),
-                    meta: { rolle: 'superadmin' }
+                    meta: { rollen: ['superadmin'] }
+                },
+                {
+                    path: 'konfiguration',
+                    name: 'konfiguration',
+                    component: () => import('@/admin/views/Konfiguration.vue'),
+                    meta: { rollen: ['admin'] }
                 },
                 {
                     path: 'profil',
                     name: 'profil',
-                    component: () => import('@/admin/views/Profil.vue')
+                    component: () => import('@/admin/views/Profil.vue'),
+                    meta: { rollen: ['user', 'admin', 'superadmin'] }
                 }
             ]
         },
@@ -114,8 +125,8 @@ router.beforeEach(async (to) => {
         return { name: 'termine' }
     }
 
-    const benoetigteRolle = to.meta.rolle
-    if (benoetigteRolle && !authStore.hatRolle(benoetigteRolle)) {
+    const erlaubteRollen = to.meta.rollen
+    if (istVerwaltung && (!erlaubteRollen || !erlaubteRollen.includes(authStore.rolle))) {
         return { name: 'accessDenied' }
     }
 

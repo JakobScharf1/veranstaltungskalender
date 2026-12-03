@@ -8,17 +8,18 @@ type MenuEintrag = {
     label: string
     icon: string
     to: string
-    rolle?: Rolle
+    rollen: Rolle[]
 }
 
 const MENU_EINTRAEGE: MenuEintrag[] = [
-    { label: 'Termine', icon: 'pi pi-fw pi-calendar', to: '/mgmt/termine' },
-    { label: 'Veranstaltungen', icon: 'pi pi-fw pi-star', to: '/mgmt/veranstaltungen' },
-    { label: 'Orte', icon: 'pi pi-fw pi-map-marker', to: '/mgmt/orte' },
-    { label: 'Veranstalter', icon: 'pi pi-fw pi-users', to: '/mgmt/veranstalter', rolle: 'admin' },
-    { label: 'Kategorien', icon: 'pi pi-fw pi-tags', to: '/mgmt/kategorien', rolle: 'admin' },
-    { label: 'Partner', icon: 'pi pi-fw pi-briefcase', to: '/mgmt/partner', rolle: 'superadmin' },
-    { label: 'Nutzer', icon: 'pi pi-fw pi-user-edit', to: '/mgmt/nutzer', rolle: 'admin' },
+    { label: 'Termine', icon: 'pi pi-fw pi-calendar', to: '/mgmt/termine', rollen: ['user', 'admin', 'superadmin'] },
+    { label: 'Veranstaltungen', icon: 'pi pi-fw pi-star', to: '/mgmt/veranstaltungen', rollen: ['user', 'admin', 'superadmin'] },
+    { label: 'Orte', icon: 'pi pi-fw pi-map-marker', to: '/mgmt/orte', rollen: ['user', 'admin', 'superadmin'] },
+    { label: 'Veranstalter', icon: 'pi pi-fw pi-users', to: '/mgmt/veranstalter', rollen: ['admin', 'superadmin'] },
+    { label: 'Kategorien', icon: 'pi pi-fw pi-tags', to: '/mgmt/kategorien', rollen: ['admin', 'superadmin'] },
+    { label: 'Partner', icon: 'pi pi-fw pi-briefcase', to: '/mgmt/partner', rollen: ['superadmin'] },
+    { label: 'Nutzer', icon: 'pi pi-fw pi-user-edit', to: '/mgmt/nutzer', rollen: ['admin', 'superadmin'] },
+    { label: 'Konfiguration', icon: 'pi pi-fw pi-cog', to: '/mgmt/konfiguration', rollen: ['admin'] },
 ]
 
 const authStore = useAuthStore()
@@ -26,7 +27,7 @@ const authStore = useAuthStore()
 const model = computed(() => [
     {
         label: 'Verwaltung',
-        items: MENU_EINTRAEGE.filter((eintrag) => !eintrag.rolle || authStore.hatRolle(eintrag.rolle))
+        items: MENU_EINTRAEGE.filter((eintrag) => eintrag.rollen.includes(authStore.rolle))
     }
 ])
 </script>

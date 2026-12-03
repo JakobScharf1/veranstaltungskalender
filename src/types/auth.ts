@@ -1,6 +1,6 @@
 import type { User } from './user'
 
-/** Rollen in aufsteigender Berechtigung */
+/** Rollen, die die API für Benutzerkonten liefert. */
 export type Rolle = 'user' | 'admin' | 'superadmin'
 
 export type ProfilPosition = 'left' | 'center' | 'right'

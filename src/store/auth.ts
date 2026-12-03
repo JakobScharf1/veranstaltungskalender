@@ -5,12 +5,6 @@ import type { CurrentUser, PasswortPayload, ProfilPayload, Rolle } from '@/types
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
-const ROLLEN_RANG: Record<Rolle, number> = {
-    user: 0,
-    admin: 1,
-    superadmin: 2,
-}
-
 export const useAuthStore = defineStore('auth', () => {
     const token = ref<string | null>(tokenStorage.get())
     const user = ref<CurrentUser | null>(null)
@@ -25,10 +19,6 @@ export const useAuthStore = defineStore('auth', () => {
         if (isAdmin.value) return 'admin'
         return 'user'
     })
-
-    function hatRolle(mindestRolle: Rolle): boolean {
-        return ROLLEN_RANG[rolle.value] >= ROLLEN_RANG[mindestRolle]
-    }
 
     function clearSession(): void {
         token.value = null
@@ -79,5 +69,5 @@ export const useAuthStore = defineStore('auth', () => {
         }
     }
 
-    return { token, user, isAuthenticated, isAdmin, isSuperadmin, rolle, hatRolle, login, fetchUser, ensureUser, updateProfil, logout }
+    return { token, user, isAuthenticated, isAdmin, isSuperadmin, rolle, login, fetchUser, ensureUser, updateProfil, logout }
 })
