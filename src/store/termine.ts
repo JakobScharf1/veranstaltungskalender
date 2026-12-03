@@ -1,6 +1,6 @@
 import { terminService } from '@/services/terminService'
 import { DEFAULT_PAGE_SIZE, getPageSizeOptions } from '@/constants/pagination'
-import type { ResourceCollectionLinks, ResourceCollectionMeta, Termin, TerminCreatePayload, TerminSerieCreatePayload, TerminUpdatePayload } from '@/types'
+import type { ResourceCollectionLinks, ResourceCollectionMeta, Termin, TerminCreatePayload, TerminSerie, TerminSerieCreatePayload, TerminSerieUpdatePayload, TerminUpdatePayload } from '@/types'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
@@ -73,6 +73,15 @@ export const useTermineStore = defineStore('termine', () => {
         await loadTermine(true)
     }
 
+    function getTerminSerie(id: number): Promise<TerminSerie> {
+        return terminService.getSerieById(id)
+    }
+
+    async function updateTerminSerie(id: number, payload: TerminSerieUpdatePayload): Promise<void> {
+        await terminService.updateSerie(id, payload)
+        await loadTermine(true)
+    }
+
     async function updateTermin(id: number, payload: TerminUpdatePayload): Promise<void> {
         await terminService.updateTermin(id, payload)
         await loadTermine(true)
@@ -98,6 +107,8 @@ export const useTermineStore = defineStore('termine', () => {
         searchTermine,
         create: createTermin,
         createSerie: createTerminSerie,
+        getSerie: getTerminSerie,
+        updateSerie: updateTerminSerie,
         update: updateTermin,
         remove: deleteTermine
     }

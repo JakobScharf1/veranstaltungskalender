@@ -15,6 +15,17 @@ export type Termin = {
     info?: string | null
 }
 
+export type TerminSerie = {
+    id: number
+    veranstaltung: Ereignis
+    rrule: string
+    dtstart: ApiDateTime
+    duration_minutes: number
+    allday: boolean
+    info?: string | null
+    exdates?: string[]
+}
+
 /** Body für POST /termine */
 export type TerminCreatePayload = {
     /** ID des Ereignisses */
@@ -45,6 +56,9 @@ export type TerminSerieCreatePayload = {
     info?: string
     exdates: string[]
 }
+
+/** Body für PUT /serien/{id}; entspricht dem Create-Payload ohne ID im Body. */
+export type TerminSerieUpdatePayload = TerminSerieCreatePayload
 
 /** Query-Parameter für GET /termine */
 export type TerminQuery = {

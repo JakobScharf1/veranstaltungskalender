@@ -12,9 +12,11 @@ import { useEreignisseStore } from '@/store/ereignisse'
 import { useTermineStore } from '@/store/termine'
 import type { Ereignis, EreignisPayload, TerminSavePayload } from '@/types'
 import { onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 
 const ereignisseStore = useEreignisseStore()
 const termineStore = useTermineStore()
+const router = useRouter()
 const { run, confirmDelete } = useAdminFeedback()
 
 const {
@@ -54,7 +56,13 @@ function onSaveTermin({ form, isSerie }: TerminSavePayload): void {
         : () => termineStore.create(toTerminCreatePayload(form))
     const successMessage = isSerie ? 'Terminserie wurde angelegt.' : 'Termin wurde angelegt.'
 
-    void saveTermin(() => run(action, successMessage))
+    void saveTermin(async () => {
+        const saved = await run(action, successMessage)
+        if (saved) {
+            await router.push({ name: 'termine' })
+        }
+        return saved
+    })
 }
 </script>
 

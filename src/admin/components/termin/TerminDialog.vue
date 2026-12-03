@@ -4,22 +4,23 @@ import FormField from '@/admin/components/common/FormField.vue'
 import { toEreignisOption } from '@/admin/config/options'
 import { useFormState } from '@/admin/composables/useFormState'
 import { createTerminForm, validateTerminForm } from '@/admin/forms/terminForm'
-import { describeTerminWiederholung, validateTerminWiederholung } from '@/admin/forms/terminSeries'
+import { createTerminSerieForm, describeTerminWiederholung, validateTerminWiederholung } from '@/admin/forms/terminSeries'
 import { fetchAllResourceItems } from '@/services/api/resourceCollection'
 import { terminService } from '@/services/terminService'
 import { useEreignisseStore } from '@/store/ereignisse'
-import type { Termin, TerminForm, TerminSavePayload, TerminWiederholungsEnde, TerminWiederholungsFrequenz } from '@/types'
+import type { Termin, TerminForm, TerminSavePayload, TerminSerie, TerminWiederholungsEnde, TerminWiederholungsFrequenz } from '@/types'
 import { formatTerminRange } from '@/utils/date'
 import { computed, onMounted, ref, watch } from 'vue'
 
 const props = withDefaults(
     defineProps<{
         item: Termin | null
+        serie?: TerminSerie | null
         saving: boolean
         /** Vorauswahl der Veranstaltung beim Anlegen */
         veranstaltungId?: number | null
     }>(),
-    { veranstaltungId: null }
+    { serie: null, veranstaltungId: null }
 )
 
 const visible = defineModel<boolean>('visible', { required: true })
@@ -35,7 +36,8 @@ const ereignisOptions = computed(() => ereignisseStore.items.map(toEreignisOptio
 const today = ref<Date>(new Date())
 
 const isEdit = computed(() => props.item !== null)
-const showExistingTermine = computed(() => !isEdit.value && props.veranstaltungId !== null)
+const isSeriesEdit = computed(() => props.serie !== null)
+const showExistingTermine = computed(() => !isEdit.value && !isSeriesEdit.value && props.veranstaltungId !== null)
 const recurrenceError = ref<string | null>(null)
 const recurrenceFrequencyOptions: { label: string; value: TerminWiederholungsFrequenz }[] = [
     { label: 'Täglich', value: 'daily' },
@@ -63,8 +65,10 @@ const existingTermineError = ref<string | null>(null)
 let existingTermineRequestId = 0
 
 const { form, errors, reset, submit } = useFormState(
-    () => createTerminForm(props.item, props.veranstaltungId),
-    (terminForm) => validateTerminForm(terminForm, isEdit.value)
+    () => props.serie
+        ? createTerminSerieForm(props.serie)
+        : createTerminForm(props.item, props.veranstaltungId),
+    (terminForm) => validateTerminForm(terminForm, isEdit.value || isSeriesEdit.value)
 )
 const timePattern = /^([01]\d|2[0-3]):([0-5]\d)$/
 const startTimeValue = ref('')
@@ -213,7 +217,9 @@ function onSubmit(): void {
     if (formIsValid && !recurrenceError.value && timesAreValid) {
         emit('save', {
             form: form.value,
-            isSerie: !isEdit.value && form.value.wiederholung.aktiv
+            isSerie: isSeriesEdit.value || (!isEdit.value && form.value.wiederholung.aktiv),
+            serieId: props.serie?.id ?? null,
+            serieExdates: props.serie?.exdates ?? []
         })
     }
 }
@@ -222,7 +228,7 @@ function onSubmit(): void {
 <template>
     <FormDialog
         v-model:visible="visible"
-        :header="item ? 'Termin bearbeiten' : 'Termin anlegen'"
+        :header="isSeriesEdit ? 'Terminserie bearbeiten' : item ? 'Termin bearbeiten' : 'Termin anlegen'"
         :saving="saving"
         disable-enter-submit
         @submit="onSubmit"
@@ -270,7 +276,7 @@ function onSubmit(): void {
                         v-model="startDatePickerValue"
                         input-id="termin-start"
                         :manual-input="true"
-                        :min-date="today"
+                        :min-date="isSeriesEdit ? undefined : today"
                         date-format="dd.mm.yy"
                         placeholder="TT.MM.JJJJ"
                         :pt="{ pcInputText: { root: { inputmode: 'text' } } }"
@@ -325,9 +331,12 @@ function onSubmit(): void {
         <Message v-if="item?.serie_id !== null && item?.serie_id !== undefined" severity="info" :closable="false">
             Dieser Termin gehört zu einer Serie. Änderungen hier gelten nur für diesen Termin.
         </Message>
+        <Message v-if="isSeriesEdit" severity="info" :closable="false">
+            Änderungen gelten für die gesamte Serie. Individuell geänderte Termine bleiben erhalten.
+        </Message>
 
-        <section v-if="!isEdit" class="rounded-md border border-surface-200 p-3">
-            <div class="flex items-center gap-3">
+        <section v-if="!isEdit || isSeriesEdit" class="rounded-md border border-surface-200 p-3">
+            <div v-if="!isSeriesEdit" class="flex items-center gap-3">
                 <ToggleSwitch v-model="form.wiederholung.aktiv" input-id="termin-wiederholung" />
                 <label for="termin-wiederholung" class="font-semibold">Wiederholung einrichten</label>
             </div>

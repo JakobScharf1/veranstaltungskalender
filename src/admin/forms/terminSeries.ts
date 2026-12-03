@@ -1,6 +1,6 @@
 import { RRule, type Options } from 'rrule'
-import type { TerminForm, TerminSerieCreatePayload, TerminWiederholungForm } from '@/types'
-import { toApiDateTime } from '@/utils/date'
+import type { TerminForm, TerminSerie, TerminSerieCreatePayload, TerminWiederholungForm, TerminWiederholungsFrequenz } from '@/types'
+import { parseApiDateTime, toApiDateTime } from '@/utils/date'
 
 const FREQUENCIES = {
     daily: RRule.DAILY,
@@ -11,6 +11,12 @@ const FREQUENCIES = {
 
 const WEEKDAYS = [RRule.MO, RRule.TU, RRule.WE, RRule.TH, RRule.FR, RRule.SA, RRule.SU]
 const WEEKDAY_LABELS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
+const RULE_FREQUENCIES = new Map<number, TerminWiederholungsFrequenz>([
+    [RRule.DAILY, 'daily'],
+    [RRule.WEEKLY, 'weekly'],
+    [RRule.MONTHLY, 'monthly'],
+    [RRule.YEARLY, 'yearly']
+])
 
 function toFloatingUtcDate(date: Date, endOfDay = false): Date {
     return new Date(Date.UTC(
@@ -26,6 +32,43 @@ function toFloatingUtcDate(date: Date, endOfDay = false): Date {
 function normalizeAllDayDate(date: Date, allday: boolean): Date {
     if (!allday) return date
     return new Date(date.getFullYear(), date.getMonth(), date.getDate())
+}
+
+export function createTerminSerieForm(serie: TerminSerie): TerminForm {
+    const start = parseApiDateTime(serie.dtstart)
+    const rule = RRule.fromString(serie.rrule)
+    const frequency = RULE_FREQUENCIES.get(rule.options.freq)
+
+    if (!frequency) {
+        throw new Error('Die Wiederholungsfrequenz der Serie wird nicht unterstützt.')
+    }
+
+    const until = rule.options.until
+    const count = rule.options.count
+    const endeAm = until
+        ? new Date(until.getUTCFullYear(), until.getUTCMonth(), until.getUTCDate())
+        : null
+    const wochentage = frequency === 'weekly' ? [...rule.options.byweekday] : []
+    if (frequency === 'weekly' && wochentage.length === 0) {
+        wochentage.push((start.getDay() + 6) % 7)
+    }
+
+    return {
+        veranstaltung: serie.veranstaltung.id,
+        start,
+        ende: new Date(start.getTime() + serie.duration_minutes * 60_000),
+        allday: serie.allday,
+        info: serie.info ?? '',
+        wiederholung: {
+            aktiv: true,
+            frequenz: frequency,
+            intervall: rule.options.interval,
+            wochentage,
+            endeTyp: count !== null ? 'count' : until ? 'date' : 'never',
+            endeAm,
+            anzahl: count ?? 10
+        }
+    }
 }
 
 export function validateTerminWiederholung(recurrence: TerminWiederholungForm, start: Date | null): string | null {
@@ -87,7 +130,7 @@ export function createRRule(recurrence: TerminWiederholungForm, start: Date): st
     return rruleLine.slice('RRULE:'.length)
 }
 
-export function toTerminSerieCreatePayload(form: TerminForm): TerminSerieCreatePayload {
+export function toTerminSerieCreatePayload(form: TerminForm, exdates: string[] = []): TerminSerieCreatePayload {
     if (form.veranstaltung === null || form.veranstaltung === undefined) {
         throw new Error('Bitte wähle eine Veranstaltung aus.')
     }
@@ -109,7 +152,7 @@ export function toTerminSerieCreatePayload(form: TerminForm): TerminSerieCreateP
         duration_minutes: durationMinutes,
         allday: form.allday,
         info: form.info,
-        exdates: []
+        exdates: [...exdates]
     }
 }
 

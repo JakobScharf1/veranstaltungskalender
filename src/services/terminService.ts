@@ -1,4 +1,4 @@
-import type { PaginationQuery, QueryParams, ResourceCollectionResponse, Termin, TerminCreatePayload, TerminQuery, TerminSerieCreatePayload, TerminUpdatePayload } from '@/types'
+import type { PaginationQuery, QueryParams, ResourceCollectionResponse, Termin, TerminCreatePayload, TerminQuery, TerminSerie, TerminSerieCreatePayload, TerminSerieUpdatePayload, TerminUpdatePayload } from '@/types'
 import { apiClient } from './api/client'
 import { useAuthStore } from '@/store/auth'
 
@@ -24,6 +24,13 @@ export const terminService = {
     },
     createSerie(payload: TerminSerieCreatePayload): Promise<void> {
         return apiClient.post('/serien', payload)
+    },
+    async getSerieById(id: number): Promise<TerminSerie> {
+        const response = await apiClient.get<TerminSerie | { data: TerminSerie }>(`/serien/${id}`)
+        return 'data' in response ? response.data : response
+    },
+    updateSerie(id: number, payload: TerminSerieUpdatePayload): Promise<void> {
+        return apiClient.put(`/serien/${id}`, payload)
     },
     updateTermin(id: number, payload: TerminUpdatePayload): Promise<void> {
         return apiClient.put(`/termine/${id}`, payload)

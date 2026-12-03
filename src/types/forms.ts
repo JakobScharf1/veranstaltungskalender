@@ -46,6 +46,8 @@ export type TerminForm = {
 export type TerminSavePayload = {
     form: TerminForm
     isSerie: boolean
+    serieId: number | null
+    serieExdates: string[]
 }
 
 export type TerminWiederholungsFrequenz = 'daily' | 'weekly' | 'monthly' | 'yearly'

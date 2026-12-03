@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { RotateCwFadingClock } from '@lucide/vue'
 import AdminListCard from '@/admin/components/common/AdminListCard.vue'
 import RowActions from '@/admin/components/common/RowActions.vue'
 import TerminDialog from '@/admin/components/termin/TerminDialog.vue'
@@ -8,7 +9,7 @@ import { useEditDialog } from '@/admin/composables/useEditDialog'
 import { toTerminCreatePayload, toTerminUpdatePayload } from '@/admin/forms/terminForm'
 import { toTerminSerieCreatePayload } from '@/admin/forms/terminSeries'
 import { useTermineStore } from '@/store/termine'
-import type { Termin, TerminSavePayload } from '@/types'
+import type { Termin, TerminSavePayload, TerminSerie } from '@/types'
 import { formatTerminRange } from '@/utils/date'
 import { onMounted, ref } from 'vue'
 
@@ -17,6 +18,7 @@ const { run, confirmDelete } = useAdminFeedback()
 const { visible, selected, saving, openCreate, openEdit, save } = useEditDialog<Termin>()
 
 const selectedTermine = ref<Termin[]>([])
+const selectedSerie = ref<TerminSerie | null>(null)
 
 const editId = ref<number | null>(null)
 
@@ -28,10 +30,34 @@ function terminBezeichnung(termin: Termin): string {
     return `${termin.veranstaltung.titel} (${formatTerminRange(termin)})`
 }
 
-function onSave({ form, isSerie }: TerminSavePayload): void {
+function openCreateTermin(): void {
+    selectedSerie.value = null
+    openCreate()
+}
+
+function openEditTermin(termin: Termin): void {
+    selectedSerie.value = null
+    openEdit(termin)
+}
+
+function openEditTerminSerie(termin: Termin): void {
+    const serieId = termin.serie_id
+    if (serieId === null || serieId === undefined) return
+
+    void run(async () => {
+        const serie = await termineStore.getSerie(serieId)
+        selected.value = null
+        selectedSerie.value = serie
+        visible.value = true
+    })
+}
+
+function onSave({ form, isSerie, serieId, serieExdates }: TerminSavePayload): void {
     const item = selected.value
     let action: () => Promise<void>
-    if (isSerie) {
+    if (isSerie && serieId !== null) {
+        action = () => termineStore.updateSerie(serieId, toTerminSerieCreatePayload(form, serieExdates))
+    } else if (isSerie) {
         action = () => termineStore.createSerie(toTerminSerieCreatePayload(form))
     } else if (item) {
         action = () => termineStore.update(item.id, toTerminUpdatePayload(item.id, form))
@@ -45,8 +71,8 @@ function onSave({ form, isSerie }: TerminSavePayload): void {
 
 function terminSerienTooltip(termin: Termin): string {
     return termin.modified_from_series
-        ? 'Einzeltermin aus einer Serie; individuell geändert'
-        : 'Teil einer Terminserie'
+        ? 'Terminserie bearbeiten (dieser Termin wurde individuell geändert)'
+        : 'Terminserie bearbeiten'
 }
 
 function onDelete(termin: Termin): void {
@@ -73,7 +99,7 @@ function searchTermine(query: string): void {
     <AdminListCard 
         titel="Termine"
         create-label="Neuer Termin"
-        @create="openCreate"
+        @create="openCreateTermin"
         :termine-selected="selectedTermine.length > 0"
         @search="searchTermine"
     >
@@ -106,15 +132,6 @@ function searchTermine(query: string): void {
                 <template #body="{ data }: { data: Termin }">
                     <div class="inline-flex items-center gap-2">
                         <span>{{ formatTerminRange(data) }}</span>
-                        <span
-                            v-if="data.serie_id !== null && data.serie_id !== undefined"
-                            v-tooltip.top="terminSerienTooltip(data)"
-                            class="inline-flex items-center gap-1 text-primary"
-                            role="img"
-                            :aria-label="terminSerienTooltip(data)"
-                        >
-                            <i class="pi pi-clock text-xs" aria-hidden="true"></i>
-                        </span>
                     </div>
                 </template>
             </Column>
@@ -137,7 +154,19 @@ function searchTermine(query: string): void {
             <Column class="w-0 whitespace-nowrap">
                 <template #header><span class="sr-only">Aktionen</span></template>
                 <template #body="{ data }: { data: Termin }">
-                    <RowActions :bezeichnung="terminBezeichnung(data)" @edit="openEdit(data)" @delete="onDelete(data)" />
+                    <RowActions :bezeichnung="terminBezeichnung(data)" @edit="openEditTermin(data)" @delete="onDelete(data)">
+                        <Button
+                            v-if="data.serie_id !== null && data.serie_id !== undefined"
+                            v-tooltip.top="terminSerienTooltip(data)"
+                            outlined
+                            rounded
+                            severity="primary"
+                            :aria-label="`${terminBezeichnung(data)}: Terminserie bearbeiten`"
+                            @click="openEditTerminSerie(data)"
+                        >
+                            <RotateCwFadingClock :size="16" aria-hidden="true" />
+                        </Button>
+                    </RowActions>
                 </template>
             </Column>
         </DataTable>
@@ -146,6 +175,7 @@ function searchTermine(query: string): void {
     <TerminDialog
         v-model:visible="visible"
         :item="selected"
+        :serie="selectedSerie"
         :saving="saving"
         @save="onSave"
         :veranstaltung-id="selected?.veranstaltung.id"
