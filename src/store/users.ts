@@ -41,10 +41,5 @@ export const useUsersStore = defineStore('users', () => {
         await load()
     }
 
-    async function activate(id: number): Promise<void> {
-        await userService.activateUser(id)
-        await load()
-    }
-
-    return { items, loading, load, search, update, remove, activate }
+    return { items, loading, load, search, update, remove }
 })

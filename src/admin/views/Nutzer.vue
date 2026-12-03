@@ -47,10 +47,6 @@ function onSave(payload: UserUpdatePayload): void {
     void save(() => run(() => usersStore.update(user.id, payload), 'Nutzer wurde aktualisiert.'))
 }
 
-function onActivate(user: User): void {
-    void run(() => usersStore.activate(user.id), `Nutzer „${user.username}" wurde freigeschaltet.`)
-}
-
 function onDelete(user: User): void {
     confirmDelete(`Möchtest du den Nutzer „${user.username}" wirklich löschen?`, () => usersStore.remove(user.id), 'Nutzer wurde gelöscht.')
 }
@@ -80,18 +76,7 @@ function onDelete(user: User): void {
             <Column class="w-0 whitespace-nowrap">
                 <template #header><span class="sr-only">Aktionen</span></template>
                 <template #body="{ data }: { data: User }">
-                    <RowActions :bezeichnung="data.username" :deletable="!istEigenerAccount(data)" @edit="openEdit(data)" @delete="onDelete(data)">
-                        <Button
-                            v-if="!istEigenerAccount(data)"
-                            v-tooltip.top="'Nutzer freischalten'"
-                            icon="pi pi-check-circle"
-                            outlined
-                            rounded
-                            severity="success"
-                            :aria-label="`Nutzer ${data.username} freischalten`"
-                            @click="onActivate(data)"
-                        />
-                    </RowActions>
+                    <RowActions :bezeichnung="data.username" :deletable="!istEigenerAccount(data)" @edit="openEdit(data)" @delete="onDelete(data)"></RowActions>
                 </template>
             </Column>
         </DataTable>

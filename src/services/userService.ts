@@ -23,8 +23,4 @@ export const userService = {
     deleteUser(id: number): Promise<void> {
         return apiClient.delete(`/users/${id}`)
     },
-
-    activateUser(id: number): Promise<void> {
-        return apiClient.post(`/users/${id}/activate`)
-    }
 }
