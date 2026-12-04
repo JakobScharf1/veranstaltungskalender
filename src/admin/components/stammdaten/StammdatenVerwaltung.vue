@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AdminListCard from '@/admin/components/common/AdminListCard.vue'
 import RowActions from '@/admin/components/common/RowActions.vue'
+import SocialLinkButtons from '@/admin/components/common/SocialLinkButtons.vue'
 import { desktopOnlyColumn, tableDefaults } from '@/admin/config/table'
 import { useAdminFeedback } from '@/admin/composables/useAdminFeedback'
 import { useEditDialog } from '@/admin/composables/useEditDialog'
@@ -81,7 +82,14 @@ function formatAdresse(item: Stammdaten): string {
             <Column class="w-0 whitespace-nowrap">
                 <template #header><span class="sr-only">Aktionen</span></template>
                 <template #body="{ data }: { data: Stammdaten }">
-                    <RowActions :bezeichnung="data.bezeichnung" @edit="openEdit(data)" @delete="onDelete(data)" />
+                    <RowActions :bezeichnung="data.bezeichnung" @edit="openEdit(data)" @delete="onDelete(data)">
+                        <SocialLinkButtons
+                            :bezeichnung="data.bezeichnung"
+                            :website="data.home"
+                            :facebook="data.facebook"
+                            :instagram="data.insta"
+                        />
+                    </RowActions>
                 </template>
             </Column>
         </DataTable>

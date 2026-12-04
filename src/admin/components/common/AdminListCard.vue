@@ -31,7 +31,10 @@ onBeforeUnmount(() => clearTimeout(timer))
 <template>
     <section class="card" :aria-labelledby="headingId">
         <header class="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <h1 :id="headingId" class="text-xl font-semibold m-0">{{ titel }}</h1>
+            <div class="flex flex-wrap items-center gap-3">
+                <h1 :id="headingId" class="text-xl font-semibold m-0">{{ titel }}</h1>
+                <slot name="title-actions" />
+            </div>
             <div class="flex flex-wrap gap-3">
                 <IconField v-if="useSearch">
                     <InputIcon class="pi pi-search"></InputIcon>

@@ -51,6 +51,16 @@ const first = computed(() => {
     return Math.max(firstRecord - 1, 0)
 })
 const rowsPerPageOptions = computed(() => getPageSizeOptions(rows.value))
+const externalLinks = computed(() => {
+    const event = veranstaltung.value
+    if (!event) return []
+
+    return [
+        { label: 'Website', href: event.web, icon: 'pi pi-globe' },
+        { label: 'Instagram', href: event.insta, icon: 'pi pi-instagram' },
+        { label: 'Facebook', href: event.facebook, icon: 'pi pi-facebook' }
+    ].filter((link): link is { label: string; href: string; icon: string } => typeof link.href === 'string' && link.href.length > 0)
+})
 
 async function loadTermine(page = 1, perPage = rows.value): Promise<void> {
     const eventId = veranstaltungId.value
@@ -206,6 +216,23 @@ function loadPage(firstRow: number, perPage: number): void {
         @create="openCreateTermin"
         @search="searchTermine"
     >
+        <template #title-actions>
+            <div v-if="externalLinks.length" class="flex flex-wrap items-center gap-1" aria-label="Externe Links zur Veranstaltung">
+                <a
+                    v-for="link in externalLinks"
+                    :key="link.label"
+                    :href="link.href"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center gap-2 rounded-md border border-surface-300 px-2 py-1 text-sm text-color hover:bg-emphasis focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                    :aria-label="`${link.label} öffnen (neuer Tab)`"
+                >
+                    <i :class="link.icon" aria-hidden="true" />
+                    {{ link.label }}
+                </a>
+            </div>
+        </template>
+
         <div class="mb-4">
             <RouterLink
                 :to="{ name: 'veranstaltungen' }"
