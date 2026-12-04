@@ -102,6 +102,13 @@ watch(
     { immediate: true }
 )
 
+watch(
+    () => route.query.refresh,
+    () => {
+        if (veranstaltungId.value !== null) void run(() => loadTermine(1))
+    }
+)
+
 function terminBezeichnung(termin: Termin): string {
     return formatTerminRange(termin)
 }
@@ -278,6 +285,7 @@ function loadPage(firstRow: number, perPage: number): void {
         :serie="selectedSerie"
         :saving="saving"
         :veranstaltung-id="veranstaltungId"
+        :show-veranstaltung="false"
         @save="onSave"
     />
 </template>

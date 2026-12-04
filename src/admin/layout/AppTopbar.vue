@@ -1,13 +1,28 @@
 <script setup lang="ts">
+import TerminDialog from '@/admin/components/termin/TerminDialog.vue'
+import { useAdminFeedback } from '@/admin/composables/useAdminFeedback'
+import { useEditDialog } from '@/admin/composables/useEditDialog'
+import { toTerminCreatePayload } from '@/admin/forms/terminForm'
+import { toTerminSerieCreatePayload } from '@/admin/forms/terminSeries'
 import { useLayout } from '@/admin/layout/composables/layout'
+import { terminService } from '@/services/terminService'
 import { useAuthStore } from '@/store/auth'
+import type { Termin, TerminSavePayload } from '@/types'
 import Popover from 'primevue/popover'
 import { useTemplateRef } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 const { toggleMenu, toggleDarkMode, isDarkTheme } = useLayout()
 const authStore = useAuthStore()
+const route = useRoute()
 const router = useRouter()
+const { run } = useAdminFeedback()
+const {
+    visible: terminDialogVisible,
+    saving: terminSaving,
+    openCreate: openTerminDialog,
+    save: saveTermin
+} = useEditDialog<Termin>()
 
 const profilePopover = useTemplateRef<InstanceType<typeof Popover>>('profilePopover')
 
@@ -23,6 +38,27 @@ function openProfil(): void {
 async function logout(): Promise<void> {
     await authStore.logout()
     void router.push('/')
+}
+
+function onSaveTermin({ form, isSerie }: TerminSavePayload): void {
+    const eventId = form.veranstaltung
+    const action = isSerie
+        ? () => terminService.createSerie(toTerminSerieCreatePayload(form))
+        : () => terminService.createTermin(toTerminCreatePayload(form))
+    const successMessage = isSerie ? 'Terminserie wurde angelegt.' : 'Termin wurde angelegt.'
+
+    void saveTermin(async () => {
+        const saved = await run(action, successMessage)
+        if (saved && eventId !== null && eventId !== undefined) {
+            const eventQuery = { veranstaltung: String(eventId) }
+            if (route.name === 'termine' && route.query.veranstaltung === eventQuery.veranstaltung) {
+                await router.replace({ name: 'termine', query: { ...eventQuery, refresh: String(Date.now()) } })
+            } else {
+                await router.push({ name: 'termine', query: eventQuery })
+            }
+        }
+        return saved
+    })
 }
 </script>
 
@@ -40,6 +76,9 @@ async function logout(): Promise<void> {
 
         <div class="layout-topbar-actions">
             <div class="layout-config-menu">
+                <button type="button" class="layout-topbar-action bg-primary hover:bg-primary-600" aria-label="Termin hinzufügen" @click="openTerminDialog">
+                    <i class="pi pi-calendar-plus" aria-hidden="true"></i>
+                </button>
                 <button type="button" class="layout-topbar-action" :aria-label="isDarkTheme ? 'Helles Design' : 'Dunkles Design'" @click="toggleDarkMode">
                     <i :class="['pi', { 'pi-moon': isDarkTheme, 'pi-sun': !isDarkTheme }]"></i>
                 </button>
@@ -75,4 +114,11 @@ async function logout(): Promise<void> {
             </div>
         </div>
     </div>
+
+    <TerminDialog
+        v-model:visible="terminDialogVisible"
+        :item="null"
+        :saving="terminSaving"
+        @save="onSaveTermin"
+    />
 </template>

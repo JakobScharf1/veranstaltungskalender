@@ -19,8 +19,10 @@ const props = withDefaults(
         saving: boolean
         /** Vorauswahl der Veranstaltung beim Anlegen */
         veranstaltungId?: number | null
+        /** Blendet die Veranstaltungsauswahl und die dazugehörigen Hinweise aus. */
+        showVeranstaltung?: boolean
     }>(),
-    { serie: null, veranstaltungId: null }
+    { serie: null, veranstaltungId: null, showVeranstaltung: true }
 )
 
 const visible = defineModel<boolean>('visible', { required: true })
@@ -37,7 +39,7 @@ const today = ref<Date>(new Date())
 
 const isEdit = computed(() => props.item !== null)
 const isSeriesEdit = computed(() => props.serie !== null)
-const showExistingTermine = computed(() => !isEdit.value && !isSeriesEdit.value && props.veranstaltungId !== null)
+const showExistingTermine = computed(() => props.showVeranstaltung && !isEdit.value && !isSeriesEdit.value && props.veranstaltungId !== null)
 const recurrenceError = ref<string | null>(null)
 const recurrenceFrequencyOptions: { label: string; value: TerminWiederholungsFrequenz }[] = [
     { label: 'Täglich', value: 'daily' },
@@ -233,7 +235,7 @@ function onSubmit(): void {
         disable-enter-submit
         @submit="onSubmit"
     >
-        <FormField id="termin-veranstaltung" label="Veranstaltung" required :error="errors.veranstaltung">
+        <FormField v-if="showVeranstaltung" id="termin-veranstaltung" label="Veranstaltung" required :error="errors.veranstaltung">
             <Select
                 v-model="form.veranstaltung"
                 input-id="termin-veranstaltung"
