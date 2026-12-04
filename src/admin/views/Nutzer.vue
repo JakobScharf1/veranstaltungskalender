@@ -37,13 +37,17 @@ function istEigenerAccount(user: User): boolean {
     return user.id === authStore.user?.id
 }
 
+function istSuperadmin(user: User | null): boolean {
+    return user !== null && authStore.isSuperadmin && istEigenerAccount(user)
+}
+
 function partnerName(partnerIds: number[]): string {
     if (partnerIds.length === 0) return '-'
     return partnerIds.map((partnerId) => partnerStore.items.find((partner) => partner.id === partnerId)?.name ?? `Partner #${partnerId}`).join(', ')
 }
 
 function rollenName(user: User): string {
-    if (authStore.isSuperadmin && istEigenerAccount(user)) return 'Superadmin'
+    if (istSuperadmin(user)) return 'Superadmin'
     return user.admin ? 'Administrator' : 'Nutzer'
 }
 
@@ -98,6 +102,7 @@ function onDelete(user: User): void {
         :user="selected"
         :partners="partnerStore.items"
         :is-superadmin="authStore.isSuperadmin"
+        :is-superadmin-user="istSuperadmin(selected)"
         :saving="saving"
         @save="onSave"
     />

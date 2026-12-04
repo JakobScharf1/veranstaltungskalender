@@ -10,6 +10,7 @@ const props = defineProps<{
     user: User | null
     partners: Partner[]
     isSuperadmin: boolean
+    isSuperadminUser: boolean
     saving: boolean
 }>()
 
@@ -76,7 +77,8 @@ function onSubmit(): void {
             />
         </FormField>
 
-        <div class="flex items-center gap-3">
+        <p v-if="isSuperadminUser" class="m-0 font-medium">Superadmin</p>
+        <div v-else class="flex items-center gap-3">
             <ToggleSwitch v-model="form.admin" input-id="user-edit-admin" />
             <label for="user-edit-admin">Administrator</label>
         </div>
