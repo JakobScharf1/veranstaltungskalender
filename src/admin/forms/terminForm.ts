@@ -14,6 +14,9 @@ export function createTerminForm(item: Termin | null, veranstaltungId: number | 
             frequenz: 'weekly',
             intervall: 1,
             wochentage: [],
+            monatsmuster: 'kalendertag',
+            monatlicherWochentag: 0,
+            monatlichePosition: 1,
             endeTyp: 'never',
             endeAm: null,
             anzahl: 10

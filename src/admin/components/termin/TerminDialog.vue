@@ -4,11 +4,11 @@ import FormField from '@/admin/components/common/FormField.vue'
 import { toEreignisOption } from '@/admin/config/options'
 import { useFormState } from '@/admin/composables/useFormState'
 import { createTerminForm, validateTerminForm } from '@/admin/forms/terminForm'
-import { createTerminSerieForm, describeTerminWiederholung, validateTerminWiederholung } from '@/admin/forms/terminSeries'
+import { createTerminSerieForm, describeTerminWiederholung, getMonthlyWeekdayPosition, validateTerminWiederholung } from '@/admin/forms/terminSeries'
 import { fetchAllResourceItems } from '@/services/api/resourceCollection'
 import { terminService } from '@/services/terminService'
 import { useEreignisseStore } from '@/store/ereignisse'
-import type { Termin, TerminForm, TerminSavePayload, TerminSerie, TerminWiederholungsEnde, TerminWiederholungsFrequenz } from '@/types'
+import type { Termin, TerminForm, TerminSavePayload, TerminSerie, TerminWiederholungsEnde, TerminWiederholungsFrequenz, TerminWiederholungsMonatsmuster } from '@/types'
 import { formatTerminRange } from '@/utils/date'
 import { computed, onMounted, ref, watch } from 'vue'
 
@@ -46,6 +46,27 @@ const recurrenceFrequencyOptions: { label: string; value: TerminWiederholungsFre
     { label: 'Wöchentlich', value: 'weekly' },
     { label: 'Monatlich', value: 'monthly' },
     { label: 'Jährlich', value: 'yearly' }
+]
+const monthlyPatternOptions: { label: string; value: TerminWiederholungsMonatsmuster }[] = [
+    { label: 'Kalendertag', value: 'kalendertag' },
+    { label: 'Wochentag im Monat', value: 'wochentag' }
+]
+const monthlyWeekdayOptions = [
+    { label: 'Montag', value: 0 },
+    { label: 'Dienstag', value: 1 },
+    { label: 'Mittwoch', value: 2 },
+    { label: 'Donnerstag', value: 3 },
+    { label: 'Freitag', value: 4 },
+    { label: 'Samstag', value: 5 },
+    { label: 'Sonntag', value: 6 }
+]
+const monthlyPositionOptions = [
+    { label: 'Jeden', value: 0 },
+    { label: '1.', value: 1 },
+    { label: '2.', value: 2 },
+    { label: '3.', value: 3 },
+    { label: '4.', value: 4 },
+    { label: 'Letzter', value: -1 }
 ]
 const recurrenceEndOptions: { label: string; value: TerminWiederholungsEnde }[] = [
     { label: 'Nach 2 Jahren (Standard)', value: 'never' },
@@ -141,6 +162,15 @@ function combineDateAndTime(date: Date, time: string, fallbackDate: Date | null)
     return combined
 }
 
+function setMonthlyPatternDefaults(): void {
+    const recurrence = form.value.wiederholung
+    const start = form.value.start
+    if (recurrence.monatsmuster !== 'wochentag' || !start) return
+
+    recurrence.monatlicherWochentag = (start.getDay() + 6) % 7
+    recurrence.monatlichePosition = getMonthlyWeekdayPosition(start)
+}
+
 onMounted(() => {
     void ereignisseStore.load()
 })
@@ -193,6 +223,9 @@ watch(
         () => form.value.start,
         () => form.value.wiederholung.intervall,
         () => form.value.wiederholung.wochentage.join(','),
+        () => form.value.wiederholung.monatsmuster,
+        () => form.value.wiederholung.monatlicherWochentag,
+        () => form.value.wiederholung.monatlichePosition,
         () => form.value.wiederholung.endeTyp,
         () => form.value.wiederholung.endeAm,
         () => form.value.wiederholung.anzahl
@@ -344,7 +377,7 @@ function onSubmit(): void {
             </div>
 
             <div v-if="form.wiederholung.aktiv" class="mt-4 flex flex-col gap-4">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="flex flex-col md:flex-row gap-4">
                     <FormField id="termin-wiederholung-frequenz" label="Wiederholen">
                         <Select
                             v-model="form.wiederholung.frequenz"
@@ -379,6 +412,42 @@ function onSubmit(): void {
                         </label>
                     </div>
                 </FormField>
+
+                <div v-if="form.wiederholung.frequenz === 'monthly'" class="flex flex-col gap-4 sm:flex-row">
+                    <FormField id="termin-wiederholung-monatsmuster" label="Einheit">
+                        <Select
+                            v-model="form.wiederholung.monatsmuster"
+                            input-id="termin-wiederholung-monatsmuster"
+                            :options="monthlyPatternOptions"
+                            option-label="label"
+                            option-value="value"
+                            fluid
+                            @change="setMonthlyPatternDefaults"
+                        />
+                    </FormField>
+                    <template v-if="form.wiederholung.monatsmuster === 'wochentag'">
+                        <FormField id="termin-wiederholung-monatsposition" label="Rythmus">
+                            <Select
+                                v-model="form.wiederholung.monatlichePosition"
+                                input-id="termin-wiederholung-monatsposition"
+                                :options="monthlyPositionOptions"
+                                option-label="label"
+                                option-value="value"
+                                fluid
+                            />
+                        </FormField>
+                        <FormField id="termin-wiederholung-monatswochentag" label="Wochentag">
+                            <Select
+                                v-model="form.wiederholung.monatlicherWochentag"
+                                input-id="termin-wiederholung-monatswochentag"
+                                :options="monthlyWeekdayOptions"
+                                option-label="label"
+                                option-value="value"
+                                fluid
+                            />
+                        </FormField>
+                    </template>
+                </div>
 
                 <FormField id="termin-wiederholung-ende" label="Serie endet">
                     <Select

@@ -52,12 +52,16 @@ export type TerminSavePayload = {
 
 export type TerminWiederholungsFrequenz = 'daily' | 'weekly' | 'monthly' | 'yearly'
 export type TerminWiederholungsEnde = 'never' | 'date' | 'count'
+export type TerminWiederholungsMonatsmuster = 'kalendertag' | 'wochentag'
 
 export type TerminWiederholungForm = {
     aktiv: boolean
     frequenz: TerminWiederholungsFrequenz
     intervall: number
     wochentage: number[]
+    monatsmuster: TerminWiederholungsMonatsmuster
+    monatlicherWochentag: number
+    monatlichePosition: number
     endeTyp: TerminWiederholungsEnde
     endeAm: Date | null
     anzahl: number

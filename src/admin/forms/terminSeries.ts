@@ -11,6 +11,7 @@ const FREQUENCIES = {
 
 const WEEKDAYS = [RRule.MO, RRule.TU, RRule.WE, RRule.TH, RRule.FR, RRule.SA, RRule.SU]
 const WEEKDAY_LABELS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
+const WEEKDAY_NAMES = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
 const RULE_FREQUENCIES = new Map<number, TerminWiederholungsFrequenz>([
     [RRule.DAILY, 'daily'],
     [RRule.WEEKLY, 'weekly'],
@@ -34,6 +35,15 @@ function normalizeAllDayDate(date: Date, allday: boolean): Date {
     return new Date(date.getFullYear(), date.getMonth(), date.getDate())
 }
 
+function isLastWeekdayOfMonth(date: Date): boolean {
+    const nextWeekday = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 7)
+    return nextWeekday.getMonth() !== date.getMonth()
+}
+
+export function getMonthlyWeekdayPosition(date: Date): number {
+    return isLastWeekdayOfMonth(date) ? -1 : Math.ceil(date.getDate() / 7)
+}
+
 export function createTerminSerieForm(serie: TerminSerie): TerminForm {
     const start = parseApiDateTime(serie.dtstart)
     const rule = RRule.fromString(serie.rrule)
@@ -53,6 +63,32 @@ export function createTerminSerieForm(serie: TerminSerie): TerminForm {
         wochentage.push((start.getDay() + 6) % 7)
     }
 
+    let monatsmuster: TerminWiederholungForm['monatsmuster'] = 'kalendertag'
+    let monatlicherWochentag = (start.getDay() + 6) % 7
+    let monatlichePosition = getMonthlyWeekdayPosition(start)
+    const byWeekday = rule.options.byweekday
+    const bySetPos = rule.options.bysetpos
+    const byNWeekday = rule.options.bynweekday ?? []
+    if (frequency === 'monthly' && (byWeekday.length > 0 || bySetPos.length > 0 || byNWeekday.length > 0)) {
+        let weekday: number | undefined
+        let position: number | undefined
+
+        if (byNWeekday.length === 1 && byWeekday.length === 0 && bySetPos.length === 0) {
+            [weekday, position] = byNWeekday[0]
+        } else if (byNWeekday.length === 0 && byWeekday.length === 1) {
+            weekday = byWeekday[0]
+            position = bySetPos.length === 0 ? 0 : bySetPos.length === 1 ? bySetPos[0] : undefined
+        }
+
+        if (weekday === undefined || position === undefined || weekday < 0 || weekday > 6 || ![-1, 0, 1, 2, 3, 4].includes(position)) {
+            throw new Error('Das monatliche Wiederholungsmuster dieser Serie wird nicht unterstützt.')
+        }
+
+        monatsmuster = 'wochentag'
+        monatlicherWochentag = weekday
+        monatlichePosition = position
+    }
+
     return {
         veranstaltung: serie.veranstaltung.id,
         start,
@@ -64,6 +100,9 @@ export function createTerminSerieForm(serie: TerminSerie): TerminForm {
             frequenz: frequency,
             intervall: rule.options.interval,
             wochentage,
+            monatsmuster,
+            monatlicherWochentag,
+            monatlichePosition,
             endeTyp: count !== null ? 'count' : until ? 'date' : 'never',
             endeAm,
             anzahl: count ?? 10
@@ -82,6 +121,23 @@ export function validateTerminWiederholung(recurrence: TerminWiederholungForm, s
 
     if (recurrence.frequenz === 'weekly' && start && !recurrence.wochentage.includes((start.getDay() + 6) % 7)) {
         return 'Der Starttag muss zu den ausgewählten Wochentagen gehören.'
+    }
+
+    if (recurrence.frequenz === 'monthly' && recurrence.monatsmuster === 'wochentag') {
+        if (!WEEKDAYS[recurrence.monatlicherWochentag] || ![-1, 0, 1, 2, 3, 4].includes(recurrence.monatlichePosition)) {
+            return 'Wähle eine gültige Position und einen Wochentag aus.'
+        }
+
+        if (start) {
+            const weekdayMatches = (start.getDay() + 6) % 7 === recurrence.monatlicherWochentag
+            const positionMatches = recurrence.monatlichePosition === 0
+                || (recurrence.monatlichePosition === -1
+                ? isLastWeekdayOfMonth(start)
+                : Math.ceil(start.getDate() / 7) === recurrence.monatlichePosition)
+            if (!weekdayMatches || !positionMatches) {
+                return 'Das Startdatum muss zum ausgewählten Wochentag im Monat passen.'
+            }
+        }
     }
 
     if (recurrence.endeTyp === 'count' && (!Number.isInteger(recurrence.anzahl) || recurrence.anzahl < 1)) {
@@ -112,6 +168,16 @@ export function createRRule(recurrence: TerminWiederholungForm, start: Date): st
 
     if (recurrence.frequenz === 'weekly') {
         options.byweekday = recurrence.wochentage.map((weekday) => WEEKDAYS[weekday])
+    }
+
+    if (recurrence.frequenz === 'monthly' && recurrence.monatsmuster === 'wochentag') {
+        const weekday = WEEKDAYS[recurrence.monatlicherWochentag]
+        if (!weekday || ![-1, 0, 1, 2, 3, 4].includes(recurrence.monatlichePosition)) {
+            throw new Error('Wähle eine gültige Position und einen Wochentag für die monatliche Wiederholung aus.')
+        }
+
+        options.byweekday = weekday
+        if (recurrence.monatlichePosition !== 0) options.bysetpos = recurrence.monatlichePosition
     }
 
     if (recurrence.endeTyp === 'count') {
@@ -175,9 +241,25 @@ export function describeTerminWiederholung(recurrence: TerminWiederholungForm, s
 
     if (recurrence.frequenz === 'weekly' && recurrence.wochentage.length > 0) {
         summary += ` am ${recurrence.wochentage.map((day) => WEEKDAY_LABELS[day]).join(', ')}`
-    } else if (recurrence.frequenz === 'monthly' && start) {
-        summary += ` am ${start.getDate}. des Monats`
-        if (start.getDate() > 28) summary += ' (in kürzeren Monaten ausgelassen)'
+    } else if (recurrence.frequenz === 'monthly') {
+        const intervalPrefix = recurrence.intervall === 1 ? '' : `alle ${recurrence.intervall} Monate `
+        if (recurrence.monatsmuster === 'wochentag') {
+            const weekdayLabel = WEEKDAY_NAMES[recurrence.monatlicherWochentag]
+            if (recurrence.monatlichePosition === 0) {
+                const cadence = recurrence.intervall === 1
+                    ? `an jedem ${weekdayLabel} im Monat`
+                    : `alle ${recurrence.intervall} Monate an jedem ${weekdayLabel} im Monat`
+                summary = `Wiederholt sich ${cadence}`
+            } else {
+                const positionLabel = recurrence.monatlichePosition === -1
+                    ? 'letzten'
+                    : `${recurrence.monatlichePosition}.`
+                summary = `Wiederholt sich ${intervalPrefix}am ${positionLabel} ${weekdayLabel} im Monat`
+            }
+        } else if (start) {
+            summary = `Wiederholt sich ${intervalPrefix}am ${start.getDate()}. des Monats`
+            if (start.getDate() > 28) summary += ' (in kürzeren Monaten ausgelassen)'
+        }
     } else if (recurrence.frequenz === 'yearly' && start) {
         summary += ` am ${start.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })}`
     }

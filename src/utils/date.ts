@@ -66,14 +66,18 @@ export function formatTerminRange(termin: Pick<Termin, 'start' | 'ende' | 'allda
     const startZeit = formatTime(termin.start)
 
     if (!termin.ende) {
-        return `${startDatum} · ${startZeit}`
+        return `${startDatum} · ab ${startZeit} Uhr`
     }
 
     const endZeit = formatTime(termin.ende)
 
-    if (istEintaegig) {
-        return `${startDatum} · ${startZeit} - ${endZeit}`
+    if (startZeit === endZeit && startDatum === endDatum) {
+        return `${startDatum} · ab ${startZeit} Uhr`
     }
 
-    return `${startDatum} ${startZeit} - ${endDatum} ${endZeit}`
+    if (istEintaegig) {
+        return `${startDatum} · ${startZeit} - ${endZeit} Uhr`
+    }
+
+    return `${startDatum} ${startZeit} Uhr - ${endDatum} ${endZeit} Uhr`
 }
