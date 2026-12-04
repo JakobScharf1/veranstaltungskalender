@@ -38,9 +38,23 @@ onMounted(() => {
 
 function onSaveEreignis(payload: EreignisPayload): void {
     const item = selectedEreignis.value
-    const action = item ? () => ereignisseStore.update(item.id, payload) : () => ereignisseStore.create(payload)
 
-    void saveEreignis(() => run(action, 'Veranstaltung wurde gespeichert.'))
+    void saveEreignis(async () => {
+        let createdEventId: number | null = null
+        const saved = await run(async () => {
+            if (item) {
+                await ereignisseStore.update(item.id, payload)
+            } else {
+                createdEventId = await ereignisseStore.create(payload)
+            }
+        }, 'Veranstaltung wurde gespeichert.')
+
+        if (saved && createdEventId !== null) {
+            await router.push({ name: 'termine', query: { veranstaltung: String(createdEventId) } })
+        }
+
+        return saved
+    })
 }
 
 function searchEreignisse(query: string): void {

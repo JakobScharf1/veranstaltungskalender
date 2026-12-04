@@ -64,9 +64,10 @@ export const useEreignisseStore = defineStore('ereignisse', () => {
         }
     }
 
-    async function createEreignis(payload: EreignisPayload): Promise<void> {
-        await ereignisService.createEreignis(payload)
+    async function createEreignis(payload: EreignisPayload): Promise<number> {
+        const id = await ereignisService.createEreignis(payload)
         await loadEreignisse(true)
+        return id
     }
 
     async function updateEreignis(id: number, payload: EreignisPayload): Promise<void> {
