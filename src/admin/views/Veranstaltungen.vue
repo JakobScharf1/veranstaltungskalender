@@ -11,6 +11,7 @@ import { toTerminSerieCreatePayload } from '@/admin/forms/terminSeries'
 import { useEreignisseStore } from '@/store/ereignisse'
 import { useTermineStore } from '@/store/termine'
 import type { Ereignis, EreignisPayload, TerminSavePayload } from '@/types'
+import type { DataTableRowClickEvent } from 'primevue/datatable'
 import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -50,6 +51,17 @@ function onDeleteEreignis(item: Ereignis): void {
     confirmDelete(`Möchtest du die Veranstaltung „${item.titel}" wirklich löschen?`, () => ereignisseStore.remove(item.id), 'Veranstaltung wurde gelöscht.')
 }
 
+function onRowClick(event: DataTableRowClickEvent<Ereignis>): void {
+    const target = event.originalEvent.target
+    if (target instanceof Element && target.closest('button, a, [role="button"]')) return
+
+    void router.push({ name: 'termine', query: { veranstaltung: String(event.data.id) } })
+}
+
+function rowClass(): string {
+    return 'cursor-pointer'
+}
+
 function onSaveTermin({ form, isSerie }: TerminSavePayload): void {
     const action = isSerie
         ? () => termineStore.createSerie(toTerminSerieCreatePayload(form))
@@ -81,6 +93,8 @@ function onSaveTermin({ form, isSerie }: TerminSavePayload): void {
             :rows-per-page-options="ereignisseStore.rowsPerPageOptions"
             :total-records="ereignisseStore.totalRecords"
             @page="run(() => ereignisseStore.loadPage($event.first, $event.rows))"
+            @row-click="onRowClick"
+            :row-class="rowClass"
         >
             <template #empty>Keine Veranstaltungen vorhanden.</template>
 
@@ -113,6 +127,13 @@ function onSaveTermin({ form, isSerie }: TerminSavePayload): void {
                 <template #body="{ data }: { data: Ereignis }">
                     <Tag v-if="data.kostenlos" value="Frei" severity="success" />
                     <Tag v-else value="Kostenpflichtig" severity="secondary" />
+                </template>
+            </Column>
+
+            <Column header="Termine" class="w-24 text-center">
+                <template #body="{ data }: { data: Ereignis }">
+                    <span v-if="data.anzahl_termine > 0">{{ data.anzahl_termine }}</span>
+                    <div v-else-if="data.anzahl_termine === 0" class="p-tag p-tag-danger">Keine</div>
                 </template>
             </Column>
 

@@ -11,6 +11,7 @@ export type Ereignis = {
     ort: Ort
     veranstalter?: Veranstalter | null
     titel: string
+    anzahl_termine: number
     untertitel?: string | null
     /** Laut Doku Pflicht, die API liefert für Altdaten aber teilweise `null`. */
     kategorie: Kategorie[] | null
