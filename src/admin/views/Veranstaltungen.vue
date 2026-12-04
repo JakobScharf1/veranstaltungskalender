@@ -59,7 +59,10 @@ function onSaveTermin({ form, isSerie }: TerminSavePayload): void {
     void saveTermin(async () => {
         const saved = await run(action, successMessage)
         if (saved) {
-            await router.push({ name: 'termine' })
+            const eventId = terminEreignis.value?.id
+            if (eventId !== undefined) {
+                await router.push({ name: 'termine', query: { veranstaltung: String(eventId) } })
+            }
         }
         return saved
     })
@@ -83,7 +86,13 @@ function onSaveTermin({ form, isSerie }: TerminSavePayload): void {
 
             <Column header="Titel">
                 <template #body="{ data }: { data: Ereignis }">
-                    <div class="font-medium">{{ data.titel }}</div>
+                    <RouterLink
+                        :to="{ name: 'termine', query: { veranstaltung: String(data.id) } }"
+                        class="font-medium text-primary hover:underline"
+                        :aria-label="`Termine für ${data.titel} anzeigen`"
+                    >
+                        {{ data.titel }}
+                    </RouterLink>
                     <div v-if="data.untertitel" class="text-sm text-muted-color">{{ data.untertitel }}</div>
                 </template>
             </Column>

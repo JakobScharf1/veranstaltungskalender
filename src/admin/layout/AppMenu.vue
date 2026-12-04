@@ -12,7 +12,6 @@ type MenuEintrag = {
 }
 
 const MENU_EINTRAEGE: MenuEintrag[] = [
-    { label: 'Termine', icon: 'pi pi-fw pi-calendar', to: '/mgmt/termine', rollen: ['user', 'admin', 'superadmin'] },
     { label: 'Veranstaltungen', icon: 'pi pi-fw pi-star', to: '/mgmt/veranstaltungen', rollen: ['user', 'admin', 'superadmin'] },
     { label: 'Orte', icon: 'pi pi-fw pi-map-marker', to: '/mgmt/orte', rollen: ['user', 'admin', 'superadmin'] },
     { label: 'Veranstalter', icon: 'pi pi-fw pi-users', to: '/mgmt/veranstalter', rollen: ['admin', 'superadmin'] },

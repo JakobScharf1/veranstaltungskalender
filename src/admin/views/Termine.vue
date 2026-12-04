@@ -3,31 +3,107 @@ import { RotateCwFadingClock } from '@lucide/vue'
 import AdminListCard from '@/admin/components/common/AdminListCard.vue'
 import RowActions from '@/admin/components/common/RowActions.vue'
 import TerminDialog from '@/admin/components/termin/TerminDialog.vue'
-import { desktopOnlyColumn, tableDefaults } from '@/admin/config/table'
+import { tableDefaults } from '@/admin/config/table'
+import { DEFAULT_PAGE_SIZE, getPageSizeOptions } from '@/constants/pagination'
+import { terminService } from '@/services/terminService'
+import { ereignisService } from '@/services/ereignisService'
 import { useAdminFeedback } from '@/admin/composables/useAdminFeedback'
 import { useEditDialog } from '@/admin/composables/useEditDialog'
 import { toTerminCreatePayload, toTerminUpdatePayload } from '@/admin/forms/terminForm'
 import { toTerminSerieCreatePayload } from '@/admin/forms/terminSeries'
-import { useTermineStore } from '@/store/termine'
-import type { Termin, TerminSavePayload, TerminSerie } from '@/types'
+import type { Ereignis, ResourceCollectionMeta, Termin, TerminSavePayload, TerminSerie } from '@/types'
 import { formatTerminRange } from '@/utils/date'
-import { onMounted, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
-const termineStore = useTermineStore()
+const route = useRoute()
+const router = useRouter()
 const { run, confirmDelete } = useAdminFeedback()
 const { visible, selected, saving, openCreate, openEdit, save } = useEditDialog<Termin>()
 
+const veranstaltung = ref<Ereignis | null>(null)
+const termine = ref<Termin[]>([])
+const loading = ref(false)
 const selectedTermine = ref<Termin[]>([])
 const selectedSerie = ref<TerminSerie | null>(null)
-
-const editId = ref<number | null>(null)
-
-onMounted(() => {
-    void run(() => termineStore.load(true))
+const searchQuery = ref('')
+const rows = ref(DEFAULT_PAGE_SIZE)
+const meta = ref<ResourceCollectionMeta>({
+    current_page: 1,
+    from: null,
+    last_page: 1,
+    per_page: DEFAULT_PAGE_SIZE,
+    to: null,
+    total: 0
 })
+const requestId = ref(0)
+const eventRequestId = ref(0)
+
+const veranstaltungId = computed(() => {
+    const rawId = route.query.veranstaltung
+    if (typeof rawId !== 'string') return null
+
+    const id = Number(rawId)
+    return Number.isSafeInteger(id) && id > 0 ? id : null
+})
+const first = computed(() => {
+    const firstRecord = meta.value.from ?? (meta.value.current_page - 1) * meta.value.per_page + 1
+    return Math.max(firstRecord - 1, 0)
+})
+const rowsPerPageOptions = computed(() => getPageSizeOptions(rows.value))
+
+async function loadTermine(page = 1, perPage = rows.value): Promise<void> {
+    const eventId = veranstaltungId.value
+    if (eventId === null) return
+
+    const currentRequestId = ++requestId.value
+    loading.value = true
+    try {
+        const response = await terminService.getTermine({
+            veranstaltung: eventId,
+            titel: searchQuery.value.trim() || undefined,
+            page,
+            per_page: perPage
+        })
+        if (currentRequestId !== requestId.value) return
+
+        termine.value = response.data
+        meta.value = response.meta
+        rows.value = response.meta.per_page
+    } finally {
+        if (currentRequestId === requestId.value) loading.value = false
+    }
+}
+
+watch(
+    veranstaltungId,
+    (eventId) => {
+        const currentEventRequestId = ++eventRequestId.value
+        requestId.value += 1
+        loading.value = false
+        selectedTermine.value = []
+        termine.value = []
+        veranstaltung.value = null
+        searchQuery.value = ''
+
+        if (eventId === null) {
+            void router.replace({ name: 'veranstaltungen' })
+            return
+        }
+
+        void run(async () => {
+            const [event] = await Promise.all([
+                ereignisService.getEreignisById(eventId),
+                loadTermine()
+            ])
+            if (currentEventRequestId === eventRequestId.value) veranstaltung.value = event
+        })
+    },
+    { immediate: true }
+)
 
 function terminBezeichnung(termin: Termin): string {
-    return `${termin.veranstaltung.titel} (${formatTerminRange(termin)})`
+    return formatTerminRange(termin)
 }
 
 function openCreateTermin(): void {
@@ -45,7 +121,7 @@ function openEditTerminSerie(termin: Termin): void {
     if (serieId === null || serieId === undefined) return
 
     void run(async () => {
-        const serie = await termineStore.getSerie(serieId)
+        const serie = await terminService.getSerieById(serieId)
         selected.value = null
         selectedSerie.value = serie
         visible.value = true
@@ -56,53 +132,83 @@ function onSave({ form, isSerie, serieId, serieExdates }: TerminSavePayload): vo
     const item = selected.value
     let action: () => Promise<void>
     if (isSerie && serieId !== null) {
-        action = () => termineStore.updateSerie(serieId, toTerminSerieCreatePayload(form, serieExdates))
+        action = () => terminService.updateSerie(serieId, toTerminSerieCreatePayload(form, serieExdates))
     } else if (isSerie) {
-        action = () => termineStore.createSerie(toTerminSerieCreatePayload(form))
+        action = () => terminService.createSerie(toTerminSerieCreatePayload(form))
     } else if (item) {
-        action = () => termineStore.update(item.id, toTerminUpdatePayload(item.id, form))
+        action = () => terminService.updateTermin(item.id, toTerminUpdatePayload(item.id, form))
     } else {
-        action = () => termineStore.create(toTerminCreatePayload(form))
+        action = () => terminService.createTermin(toTerminCreatePayload(form))
     }
 
     const successMessage = isSerie ? 'Terminserie wurde gespeichert.' : 'Termin wurde gespeichert.'
-    void save(() => run(action, successMessage))
-}
-
-function terminSerienTooltip(termin: Termin): string {
-    return termin.modified_from_series
-        ? 'Terminserie bearbeiten (dieser Termin wurde individuell geändert)'
-        : 'Terminserie bearbeiten'
+    void save(() => run(async () => {
+        await action()
+        const page = item || selectedSerie.value ? meta.value.current_page : 1
+        await loadTermine(page)
+    }, successMessage))
 }
 
 function onDelete(termin: Termin): void {
-    confirmDelete(`Möchtest du den Termin „${terminBezeichnung(termin)}" wirklich löschen?`, () => termineStore.remove([termin.id]), 'Termin wurde gelöscht.')
+    confirmDelete(
+        `Möchtest du den Termin „${terminBezeichnung(termin)}" wirklich löschen?`,
+        () => removeTermine([termin.id]),
+        'Termin wurde gelöscht.'
+    )
 }
 
 function onDeleteSelected(): void {
     const ids = selectedTermine.value.map((termin) => termin.id)
+    if (ids.length === 0) return
 
-    async function deleteAll(): Promise<void> {
-        await termineStore.remove(ids)
-        selectedTermine.value = []
-    }
+    confirmDelete(
+        `Möchtest du die ${ids.length} ausgewählten Termine wirklich löschen?`,
+        () => removeTermine(ids),
+        'Termine wurden gelöscht.'
+    )
+}
 
-    confirmDelete(`Möchtest du die ${ids.length} ausgewählten Termine wirklich löschen?`, deleteAll, 'Termine wurden gelöscht.')
+async function removeTermine(ids: number[]): Promise<void> {
+    await terminService.deleteTermine(ids)
+    selectedTermine.value = []
+
+    const removesCurrentPage = ids.length >= termine.value.length
+    const page = removesCurrentPage && meta.value.current_page > 1
+        ? meta.value.current_page - 1
+        : meta.value.current_page
+    await loadTermine(page)
 }
 
 function searchTermine(query: string): void {
-    void termineStore.searchTermine(query)
+    searchQuery.value = query
+    void run(() => loadTermine())
+}
+
+function loadPage(firstRow: number, perPage: number): void {
+    rows.value = perPage
+    void run(() => loadTermine(Math.floor(firstRow / perPage) + 1, perPage))
 }
 </script>
 
 <template>
-    <AdminListCard 
-        titel="Termine"
+    <AdminListCard
+        :key="veranstaltungId ?? 'no-event'"
+        :titel="veranstaltung?.titel ?? 'Veranstaltungstermine'"
         create-label="Neuer Termin"
-        @create="openCreateTermin"
         :termine-selected="selectedTermine.length > 0"
+        @create="openCreateTermin"
         @search="searchTermine"
     >
+        <div class="mb-4">
+            <RouterLink
+                :to="{ name: 'veranstaltungen' }"
+                class="inline-flex items-center gap-2 text-primary hover:underline"
+            >
+                <i class="pi pi-arrow-left" aria-hidden="true" />
+                Zurück zu Veranstaltungen
+            </RouterLink>
+        </div>
+
         <Toolbar v-if="selectedTermine.length" class="mb-4">
             <template #start>
                 <span class="font-medium">{{ selectedTermine.length }} ausgewählt</span>
@@ -113,42 +219,36 @@ function searchTermine(query: string): void {
         </Toolbar>
 
         <DataTable
-            v-bind="tableDefaults"
             v-model:selection="selectedTermine"
-            :value="termineStore.items"
-            :loading="termineStore.loading"
+            :value="termine"
+            :loading="loading"
             :lazy="true"
-            :first="termineStore.first"
-            :rows="termineStore.rows"
-            :rows-per-page-options="termineStore.rowsPerPageOptions"
-            :total-records="termineStore.totalRecords"
-            @page="run(() => termineStore.loadPage($event.first, $event.rows))"
+            :paginator="true"
+            :data-key="tableDefaults.dataKey"
+            :first="first"
+            :rows="rows"
+            :rows-per-page-options="rowsPerPageOptions"
+            :total-records="meta.total"
+            :paginator-template="tableDefaults.paginatorTemplate"
+            :current-page-report-template="tableDefaults.currentPageReportTemplate"
+            scrollable
+            striped-rows
+            @page="loadPage($event.first, $event.rows)"
         >
-            <template #empty>Keine Termine vorhanden.</template>
+            <template #empty>Für diese Veranstaltung sind keine Termine vorhanden.</template>
 
             <Column selection-mode="multiple" />
 
             <Column header="Datum">
                 <template #body="{ data }: { data: Termin }">
-                    <div class="inline-flex items-center gap-2">
-                        <span>{{ formatTerminRange(data) }}</span>
-                    </div>
+                    {{ formatTerminRange(data) }}
                 </template>
             </Column>
 
-            <Column header="Veranstaltung">
+            <Column header="Hinweise">
                 <template #body="{ data }: { data: Termin }">
-                    <div class="font-medium">{{ data.veranstaltung.titel }}</div>
-                    <div class="text-sm text-muted-color">{{ data.veranstaltung.ort.bezeichnung }}, {{ data.veranstaltung.ort.adresse.ort }}</div>
+                    <span class="whitespace-pre-line">{{ data.info || '-' }}</span>
                 </template>
-            </Column>
-
-            <Column header="Kategorien" v-bind="desktopOnlyColumn">
-                <template #body="{ data }: { data: Termin }">{{ data.veranstaltung.kategorie?.map((kategorie) => kategorie.name).join(', ') || '-' }}</template>
-            </Column>
-
-            <Column header="Veranstalter" v-bind="desktopOnlyColumn">
-                <template #body="{ data }: { data: Termin }">{{ data.veranstaltung.veranstalter?.bezeichnung ?? '-' }}</template>
             </Column>
 
             <Column class="w-0 whitespace-nowrap">
@@ -157,7 +257,7 @@ function searchTermine(query: string): void {
                     <RowActions :bezeichnung="terminBezeichnung(data)" @edit="openEditTermin(data)" @delete="onDelete(data)">
                         <Button
                             v-if="data.serie_id !== null && data.serie_id !== undefined"
-                            v-tooltip.top="terminSerienTooltip(data)"
+                            v-tooltip.top="data.modified_from_series ? 'Terminserie bearbeiten (dieser Termin wurde individuell geändert)' : 'Terminserie bearbeiten'"
                             outlined
                             rounded
                             severity="primary"
@@ -177,7 +277,7 @@ function searchTermine(query: string): void {
         :item="selected"
         :serie="selectedSerie"
         :saving="saving"
+        :veranstaltung-id="veranstaltungId"
         @save="onSave"
-        :veranstaltung-id="selected?.veranstaltung.id"
     />
 </template>
