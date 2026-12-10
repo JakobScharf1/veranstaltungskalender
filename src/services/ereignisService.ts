@@ -31,6 +31,11 @@ export const ereignisService = {
     updateEreignis(id: number, payload: EreignisPayload): Promise<void> {
         return apiClient.put(`/ereignisse/${id}`, payload)
     },
+    uploadBild(id: number, picture: File): Promise<void> {
+        const formData = new FormData()
+        formData.append('picture', picture)
+        return apiClient.post(`/ereignisse/${id}/picture`, formData)
+    },
     deleteEreignis(id: number): Promise<void> {
         return apiClient.delete(`/ereignisse/${id}`)
     }

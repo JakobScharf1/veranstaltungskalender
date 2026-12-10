@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AdminListCard from '@/admin/components/common/AdminListCard.vue'
+import BildVorschau from '@/admin/components/common/BildVorschau.vue'
 import RowActions from '@/admin/components/common/RowActions.vue'
 import EreignisDialog from '@/admin/components/ereignis/EreignisDialog.vue'
 import TerminDialog from '@/admin/components/termin/TerminDialog.vue'
@@ -8,6 +9,7 @@ import { useAdminFeedback } from '@/admin/composables/useAdminFeedback'
 import { useEditDialog } from '@/admin/composables/useEditDialog'
 import { toTerminCreatePayload } from '@/admin/forms/terminForm'
 import { toTerminSerieCreatePayload } from '@/admin/forms/terminSeries'
+import { ereignisService } from '@/services/ereignisService'
 import { useEreignisseStore } from '@/store/ereignisse'
 import { useTermineStore } from '@/store/termine'
 import type { Ereignis, EreignisPayload, TerminSavePayload } from '@/types'
@@ -36,7 +38,7 @@ onMounted(() => {
     void run(() => ereignisseStore.load(true))
 })
 
-function onSaveEreignis(payload: EreignisPayload): void {
+function onSaveEreignis(payload: EreignisPayload, picture: File | null): void {
     const item = selectedEreignis.value
 
     void saveEreignis(async () => {
@@ -48,6 +50,14 @@ function onSaveEreignis(payload: EreignisPayload): void {
                 createdEventId = await ereignisseStore.create(payload)
             }
         }, 'Veranstaltung wurde gespeichert.')
+
+        if (saved && picture) {
+            const eventId = item?.id ?? createdEventId
+            if (eventId !== null && eventId !== undefined) {
+                const uploaded = await run(() => ereignisService.uploadBild(eventId, picture), 'Bild wurde hochgeladen.')
+                if (uploaded) await run(() => ereignisseStore.load(true))
+            }
+        }
 
         if (saved && createdEventId !== null) {
             await router.push({ name: 'termine', query: { veranstaltung: String(createdEventId) } })
@@ -111,6 +121,18 @@ function onSaveTermin({ form, isSerie }: TerminSavePayload): void {
             :row-class="rowClass"
         >
             <template #empty>Keine Veranstaltungen vorhanden.</template>
+
+            <Column header="Bild" class="w-20">
+                <template #body="{ data }: { data: Ereignis }">
+                    <BildVorschau
+                        v-if="data.thumbnail_url && data.picture_url"
+                        :src="data.thumbnail_url"
+                        :src-full="data.picture_url"
+                        :alt="`Bild von ${data.titel}`"
+                    />
+                    <span v-else class="text-muted-color">-</span>
+                </template>
+            </Column>
 
             <Column header="Titel">
                 <template #body="{ data }: { data: Ereignis }">

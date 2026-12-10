@@ -2,6 +2,7 @@
 import FormDialog from '@/admin/components/common/FormDialog.vue'
 import FormField from '@/admin/components/common/FormField.vue'
 import SocialLinkFields from '@/admin/components/common/SocialLinkFields.vue'
+import BildUpload from '@/admin/components/common/BildUpload.vue'
 import { toStammdatenOption } from '@/admin/config/options'
 import { useFormState } from '@/admin/composables/useFormState'
 import { createEreignisForm, toEreignisPayload, validateEreignisForm } from '@/admin/forms/ereignisForm'
@@ -9,7 +10,7 @@ import { useKategorienStore } from '@/store/kategorien'
 import { useOrteStore } from '@/store/orte'
 import { useVeranstalterStore } from '@/store/veranstalter'
 import type { Ereignis, EreignisPayload } from '@/types'
-import { computed, onMounted, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 
 const props = defineProps<{
     item: Ereignis | null
@@ -19,9 +20,10 @@ const props = defineProps<{
 const visible = defineModel<boolean>('visible', { required: true })
 
 const emit = defineEmits<{
-    save: [payload: EreignisPayload]
+    save: [payload: EreignisPayload, picture: File | null]
 }>()
 
+const picture = ref<File | null>(null)
 const orteStore = useOrteStore()
 const veranstalterStore = useVeranstalterStore()
 const kategorienStore = useKategorienStore()
@@ -37,12 +39,15 @@ onMounted(() => {
 })
 
 watch(visible, (isOpen) => {
-    if (isOpen) reset()
+    if (isOpen) {
+        reset()
+        picture.value = null
+    }
 })
 
 function onSubmit(): void {
     if (submit()) {
-        emit('save', toEreignisPayload(form.value))
+        emit('save', toEreignisPayload(form.value), picture.value)
     }
 }
 </script>
@@ -59,6 +64,10 @@ function onSubmit(): void {
 
         <FormField id="ereignis-info" label="Beschreibung">
             <Textarea id="ereignis-info" v-model="form.info" rows="5" autoResize fluid />
+        </FormField>
+
+        <FormField id="ereignis-bild" label="Bild">
+            <BildUpload v-model="picture" :picture-url="item?.picture_url" :thumbnail-url="item?.thumbnail_url" />
         </FormField>
 
         <div class="flex flex-col md:flex-row md:items-end gap-4">
