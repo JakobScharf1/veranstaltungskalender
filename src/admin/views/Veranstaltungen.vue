@@ -38,7 +38,7 @@ onMounted(() => {
     void run(() => ereignisseStore.load(true))
 })
 
-function onSaveEreignis(payload: EreignisPayload, picture: File | null): void {
+function onSaveEreignis(payload: EreignisPayload, picture: File | null, deletePicture: boolean): void {
     const item = selectedEreignis.value
 
     void saveEreignis(async () => {
@@ -51,11 +51,16 @@ function onSaveEreignis(payload: EreignisPayload, picture: File | null): void {
             }
         }, 'Veranstaltung wurde gespeichert.')
 
-        if (saved && picture) {
+        if (saved && (picture || deletePicture)) {
             const eventId = item?.id ?? createdEventId
             if (eventId !== null && eventId !== undefined) {
-                const uploaded = await run(() => ereignisService.uploadBild(eventId, picture), 'Bild wurde hochgeladen.')
-                if (uploaded) await run(() => ereignisseStore.load(true))
+                const updatePicture = picture
+                    ? () => ereignisService.uploadBild(eventId, picture)
+                    : () => ereignisService.deleteBild(eventId)
+                const successMessage = picture ? 'Bild wurde hochgeladen.' : 'Bild wurde gelöscht.'
+                const updated = await run(updatePicture, successMessage)
+                if (updated) await run(() => ereignisseStore.load(true))
+                else if (deletePicture && !picture) return false
             }
         }
 

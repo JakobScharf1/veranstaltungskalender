@@ -1,14 +1,26 @@
 <template>
-    <Card class="veranstaltung-card">
+    <Card
+        :pt="{
+            root: {
+                class: 'flex flex-col overflow-hidden shadow-[0_2px_12px_rgba(0,0,0,0.08)] transition-[box-shadow,transform] duration-200 ease-in-out hover:-translate-y-0.5 hover:shadow-[0_6px_24px_rgba(0,0,0,0.13)]'
+            },
+            body: { class: 'flex flex-1 flex-col' },
+            content: { class: 'flex-1' }
+        }"
+    >
         <template #content>
-            <div class="card-content">
-                <div class="card-topline">
-                    <span class="card-kategorie">{{ item.veranstaltung.kategorie?.map((kategorie) => kategorie.name).join(', ') }}</span>
-                    <span v-if="showDate" class="card-date">📅 {{ formatTerminRange(item) }}</span>
+            <div class="flex flex-col gap-[0.65rem]">
+                <div class="flex flex-col justify-between gap-3 md:flex-row">
+                    <span class="inline-block text-[0.7rem] font-bold uppercase tracking-[0.08em] text-primary">
+                        {{ item.veranstaltung.kategorie?.map((kategorie) => kategorie.name).join(', ') }}
+                    </span>
+                    <span v-if="showDate" class="w-fit rounded-2xl bg-emphasis px-3 py-1 text-[0.9rem] font-bold text-color whitespace-pre">
+                        {{ formatTerminRange(item) }}
+                    </span>
                 </div>
-                <h2 class="card-titel">{{ item.veranstaltung.titel }}</h2>
-                <p class="card-subtitle">📍 {{ item.veranstaltung.ort.bezeichnung }}, {{ item.veranstaltung.ort.adresse.ort }}</p>
-                <p class="card-beschreibung">{{ item.veranstaltung.info }}</p>
+                <h4 class="m-0 text-[1.15rem] font-bold leading-[1.3] text-color max-[560px]:text-base">{{ item.veranstaltung.titel }}</h4>
+                <p class="m-0 text-[0.82rem] text-muted-color">📍 {{ item.veranstaltung.ort.bezeichnung }}, {{ item.veranstaltung.ort.adresse.ort }}</p>
+                <p class="m-0 line-clamp-3 text-[0.9rem] leading-[1.6]">{{ item.veranstaltung.info }}</p>
             </div>
         </template>
 
@@ -35,92 +47,3 @@ const props = withDefaults(
 
 const detailLink = computed(() => `/termin/${props.item.id}/${toUrlFriendly(props.item.veranstaltung.titel) || 'termin'}`)
 </script>
-
-<style>
-.veranstaltung-card {
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
-    transition:
-        box-shadow 0.2s ease,
-        transform 0.2s ease;
-}
-
-.veranstaltung-card:hover {
-    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.13);
-    transform: translateY(-2px);
-}
-
-.veranstaltung-card .p-card-body {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-}
-
-.veranstaltung-card .p-card-content {
-    flex: 1;
-}
-
-.card-content {
-    display: flex;
-    flex-direction: column;
-    gap: 0.65rem;
-}
-
-.card-topline {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.75rem;
-}
-
-.card-kategorie {
-    display: inline-block;
-    font-size: 0.7rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--p-primary-color);
-}
-
-.card-date {
-    font-size: 0.9rem;
-    font-weight: 700;
-    color: var(--p-text-color);
-    background: var(--p-content-hover-background);
-    padding: 0.35rem 0.6rem;
-    border-radius: 999px;
-}
-
-.card-titel {
-    margin: 0;
-    font-size: 1.15rem;
-    font-weight: 700;
-    color: var(--p-text-color);
-    line-height: 1.3;
-}
-
-@media (max-width: 560px) {
-    .card-titel {
-        font-size: 1rem;
-    }
-}
-
-.card-subtitle {
-    margin: 0;
-    font-size: 0.82rem;
-    color: var(--p-text-muted-color);
-}
-
-.card-beschreibung {
-    margin: 0;
-    font-size: 0.9rem;
-    line-height: 1.6;
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-}
-</style>

@@ -20,10 +20,11 @@ const props = defineProps<{
 const visible = defineModel<boolean>('visible', { required: true })
 
 const emit = defineEmits<{
-    save: [payload: EreignisPayload, picture: File | null]
+    save: [payload: EreignisPayload, picture: File | null, deletePicture: boolean]
 }>()
 
 const picture = ref<File | null>(null)
+const deletePicture = ref(false)
 const orteStore = useOrteStore()
 const veranstalterStore = useVeranstalterStore()
 const kategorienStore = useKategorienStore()
@@ -42,12 +43,13 @@ watch(visible, (isOpen) => {
     if (isOpen) {
         reset()
         picture.value = null
+        deletePicture.value = false
     }
 })
 
 function onSubmit(): void {
     if (submit()) {
-        emit('save', toEreignisPayload(form.value), picture.value)
+        emit('save', toEreignisPayload(form.value), picture.value, deletePicture.value)
     }
 }
 </script>
@@ -67,7 +69,7 @@ function onSubmit(): void {
         </FormField>
 
         <FormField id="ereignis-bild" label="Bild">
-            <BildUpload v-model="picture" :picture-url="item?.picture_url" :thumbnail-url="item?.thumbnail_url" />
+            <BildUpload v-model="picture" v-model:delete-picture="deletePicture" :picture-url="item?.picture_url" :thumbnail-url="item?.thumbnail_url" />
         </FormField>
 
         <div class="flex flex-col md:flex-row md:items-end gap-4">

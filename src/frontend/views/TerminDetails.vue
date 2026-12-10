@@ -8,7 +8,10 @@
         <Message v-else-if="error" severity="error" :closable="false">{{ error }}</Message>
 
         <div v-else-if="termin" class="detail-shell">
-            <Button label="Zurück" icon="pi pi-arrow-left" text class="mb-4 self-start" @click="router.back()" />
+            <div>
+                <Button icon="pi pi-home" class="mb-4 self-start mr-3" rounded @click="router.push('/')"></Button>
+                <Button label="Zurück" icon="pi pi-arrow-left" text class="mb-4 self-start" @click="router.back()" />
+            </div>
 
             <Card class="detail-card">
                 <template #header>
@@ -91,17 +94,18 @@
                                 <Divider />
                                 <h3>Weitere Termine dieser Veranstaltung</h3>
                                 <div class="related-list">
-                                    <Card v-for="item in relatedTermine" :key="item.id" class="related-card">
-                                        <template #content>
-                                            <div class="related-card-content">
-                                                <div>
-                                                    <strong>{{ formatTerminRange(item) }}</strong>
-                                                    <span class="whitespace-pre-line">{{ item.veranstaltung?.ort?.bezeichnung }}, {{ item.veranstaltung?.ort?.adresse?.ort }}</span>
-                                                </div>
-                                                <Button as="router-link" :to="detailLink(item)" label="Details" size="small" text :aria-label="`Details zum Termin am ${formatTerminRange(item)}`" />
-                                            </div>
-                                        </template>
-                                    </Card>
+                                    <template v-for="item in relatedTermine" :key="item.id">
+                                        <router-link :to="detailLink(item)" alt="Details">
+                                            <Card class="cursor-pointer related-card">
+                                                <template #content>
+                                                    <div class="related-card-content">
+                                                        <strong>{{ formatTerminRange(item) }}</strong>
+                                                        <Button as="router-link" :to="detailLink(item)" label="Details" size="small" text :aria-label="`Details zum Termin am ${formatTerminRange(item)}`" />
+                                                    </div>
+                                                </template>
+                                            </Card>
+                                        </router-link>
+                                    </template>
                                 </div>
                             </template>
                         </section>
@@ -213,11 +217,12 @@ watch(terminId, () => {
 
 .hero-image.hero-image--placeholder {
     background: var(--p-content-hover-background);
+    height: 16rem;
 }
 
 .hero-image {
     width: 100%;
-    height: 16rem;
+    height: 24rem;
     object-fit: cover;
     display: block;
 }

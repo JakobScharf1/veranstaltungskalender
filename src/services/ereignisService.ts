@@ -36,6 +36,9 @@ export const ereignisService = {
         formData.append('picture', picture)
         return apiClient.post(`/ereignisse/${id}/picture`, formData)
     },
+    deleteBild(id: number): Promise<void> {
+        return apiClient.delete(`/ereignisse/${id}/picture`)
+    },
     deleteEreignis(id: number): Promise<void> {
         return apiClient.delete(`/ereignisse/${id}`)
     }
