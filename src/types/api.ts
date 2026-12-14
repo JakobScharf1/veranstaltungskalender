@@ -5,6 +5,7 @@ export type QueryParams = Record<string, QueryValue>
 export type PaginationQuery = {
     page?: number
     per_page?: number
+    pagination?: boolean
 }
 
 export type ResourceCollectionMeta = {

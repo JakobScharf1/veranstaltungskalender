@@ -14,3 +14,11 @@ export async function fetchAllResourceItems<TEntity, TQuery extends QueryParams>
 
     return items
 }
+
+export async function fetchAllResourceItemsUnpaged<TEntity, TQuery extends QueryParams>(
+    getItems: (query?: TQuery & PaginationQuery) => Promise<{ data: TEntity[] }>,
+    query: TQuery
+): Promise<TEntity[]> {
+    const res = await getItems({ ...query, pagination: false })
+    return res.data
+}

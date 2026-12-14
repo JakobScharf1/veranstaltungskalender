@@ -37,6 +37,7 @@
             </DataView>
             <Paginator
                 v-if="!loading && !fehler && meta.total > 0"
+                class="mt-3"
                 :first="first"
                 :rows="rows"
                 :total-records="meta.total"
@@ -80,7 +81,6 @@ const pageSizeOptions = computed(() => getPageSizeOptions(rows.value))
 
 const monthLabel = computed(() => selectedMonth.value.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }))
 
-// „kostenlos" bietet die API nicht als Parameter an → clientseitig filtern
 const sichtbareTermine = computed(() => {
     if (!filter.value.kostenlos) return termine.value
     return termine.value.filter((termin) => termin.veranstaltung.kostenlos)
