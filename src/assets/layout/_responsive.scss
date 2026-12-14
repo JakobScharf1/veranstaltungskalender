@@ -20,6 +20,7 @@
                 left: 0;
                 top: 0;
                 height: 100vh;
+                padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
                 border-top-left-radius: 0;
                 border-bottom-left-radius: 0;
                 border-right: 1px solid var(--surface-border);

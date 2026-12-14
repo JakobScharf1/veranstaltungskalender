@@ -79,19 +79,10 @@ function onSaveTermin({ form, isSerie }: TerminSavePayload): void {
                 <button type="button" class="layout-topbar-action bg-primary hover:bg-primary-600" aria-label="Termin hinzufügen" @click="openTerminDialog">
                     <i class="pi pi-calendar-plus" aria-hidden="true"></i>
                 </button>
-                <button type="button" class="layout-topbar-action" :aria-label="isDarkTheme ? 'Helles Design' : 'Dunkles Design'" @click="toggleDarkMode">
+                <button type="button" class="layout-topbar-action hidden lg:block" :aria-label="isDarkTheme ? 'Helles Design' : 'Dunkles Design'" @click="toggleDarkMode">
                     <i :class="['pi', { 'pi-moon': isDarkTheme, 'pi-sun': !isDarkTheme }]"></i>
                 </button>
             </div>
-
-            <button
-                type="button"
-                aria-label="Weitere Aktionen"
-                class="layout-topbar-menu-button layout-topbar-action"
-                v-styleclass="{ selector: '@next', enterFromClass: 'hidden', enterActiveClass: 'p-anchored-overlay-enter-active', leaveToClass: 'hidden', leaveActiveClass: 'p-anchored-overlay-leave-active', hideOnOutsideClick: true }"
-            >
-                <i class="pi pi-ellipsis-v"></i>
-            </button>
 
             <div class="layout-topbar-menu hidden lg:block">
                 <div class="layout-topbar-menu-content">

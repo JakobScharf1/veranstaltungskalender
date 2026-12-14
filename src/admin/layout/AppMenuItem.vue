@@ -58,8 +58,18 @@ const onMouseEnter = () => {
 
 <template>
     <li :class="{ 'layout-root-menuitem': root, 'active-menuitem': isActive }">
-        <div v-if="root && item.visible !== false" class="layout-menuitem-root-text">{{ item.label }}</div>
-        <a v-if="(!item.to || item.items) && item.visible !== false" :href="item.url" @click="itemClick($event, item)" :class="item.class" :target="item.target" tabindex="0" @mouseenter="onMouseEnter">
+        <button
+            v-if="item.command && !item.items && item.visible !== false"
+            type="button"
+            :class="item.class"
+            :aria-pressed="item.ariaPressed"
+            @click="itemClick($event, item)"
+            @mouseenter="onMouseEnter"
+        >
+            <i :class="item.icon" class="layout-menuitem-icon" />
+            <span class="layout-menuitem-text">{{ item.label }}</span>
+        </button>
+        <a v-if="(!item.to || item.items) && !item.command && item.visible !== false" :href="item.url" @click="itemClick($event, item)" :class="item.class" :target="item.target" tabindex="0" @mouseenter="onMouseEnter">
             <i :class="item.icon" class="layout-menuitem-icon" />
             <span class="layout-menuitem-text">{{ item.label }}</span>
             <i class="pi pi-fw pi-angle-down layout-submenu-toggler" v-if="item.items" />

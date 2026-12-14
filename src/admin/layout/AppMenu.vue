@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useAuthStore } from '@/store/auth'
 import type { Rolle } from '@/types'
+import { useLayout } from '@/admin/layout/composables/layout'
 import { computed } from 'vue'
 import AppMenuItem from './AppMenuItem.vue'
 
@@ -9,6 +10,8 @@ type MenuEintrag = {
     icon: string
     to: string
     rollen: Rolle[]
+    command?: () => void
+    ariaPressed?: boolean
 }
 
 const MENU_EINTRAEGE: MenuEintrag[] = [
@@ -22,6 +25,7 @@ const MENU_EINTRAEGE: MenuEintrag[] = [
 ]
 
 const authStore = useAuthStore()
+const { isDarkTheme, toggleDarkMode } = useLayout()
 
 const model = computed(() => [
     {
@@ -29,12 +33,33 @@ const model = computed(() => [
         items: MENU_EINTRAEGE.filter((eintrag) => eintrag.rollen.includes(authStore.rolle))
     }
 ])
+
+const mobileItems = computed<MenuEintrag[]>(() => [
+    { label: 'Profil', icon: 'pi pi-fw pi-user', to: '/mgmt/profil', rollen: ['user', 'admin', 'superadmin'] },
+    {
+        label: isDarkTheme.value ? 'Heller Modus' : 'Dunkler Modus',
+        icon: isDarkTheme.value ? 'pi pi-fw pi-sun' : 'pi pi-fw pi-moon',
+        to: '',
+        rollen: ['user', 'admin', 'superadmin'],
+        command: toggleDarkMode,
+        ariaPressed: isDarkTheme.value
+    }
+])
 </script>
 
 <template>
     <nav aria-label="Verwaltung">
-        <ul class="layout-menu">
-            <AppMenuItem v-for="(item, index) in model" :key="item.label" :item="item" :index="index" />
+        <ul class="layout-menu mt-3">
+            <AppMenuItem v-for="(item, index) in model" :key="index" :item="item" />
+
+            <AppMenuItem
+                v-for="(item, index) in mobileItems"
+                :key="index"
+                :item="item"
+                :root="false"
+                class="layout-mobile-menu-item"
+                :class="{ 'layout-mobile-menu-actions-start': index === 0 }"
+            />
         </ul>
     </nav>
 </template>
