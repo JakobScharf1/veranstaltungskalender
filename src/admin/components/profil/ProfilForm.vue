@@ -59,9 +59,9 @@ function onSubmit(): void {
             </FormField>
         </div>
 
-        <FormField id="profil-position" label="Position">
+        <!-- <FormField id="profil-position" label="Position">
             <Select v-model="form.position" input-id="profil-position" :options="positionOptions" option-label="label" option-value="value" placeholder="Position wählen" fluid />
-        </FormField>
+        </FormField> -->
 
         <div class="flex justify-end">
             <Button type="submit" label="Profil speichern" icon="pi pi-check" :loading="saving" />
