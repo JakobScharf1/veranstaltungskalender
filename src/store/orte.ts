@@ -63,13 +63,24 @@ export const useOrteStore = defineStore('orte', () => {
         }
     }
 
-    async function createOrt(payload: OrtPayload): Promise<void> {
-        await ortService.createOrt(payload)
+    async function createOrt(payload: OrtPayload): Promise<number> {
+        const id = await ortService.createOrt(payload)
         await loadOrte(true)
+        return id
     }
 
     async function updateOrt(id: number, payload: OrtPayload): Promise<void> {
         await ortService.updateOrt(id, payload)
+        await loadOrte(true)
+    }
+
+    async function uploadBild(id: number, picture: File): Promise<void> {
+        await ortService.uploadBild(id, picture)
+        await loadOrte(true)
+    }
+
+    async function deleteBild(id: number): Promise<void> {
+        await ortService.deleteBild(id)
         await loadOrte(true)
     }
 
@@ -93,6 +104,8 @@ export const useOrteStore = defineStore('orte', () => {
         search: searchOrte,
         create: createOrt,
         update: updateOrt,
+        uploadBild,
+        deleteBild,
         remove: deleteOrt
     }
 })

@@ -63,13 +63,24 @@ export const useVeranstalterStore = defineStore('veranstalter', () => {
         }
     }
 
-    async function createVeranstalter(payload: VeranstalterPayload): Promise<void> {
-        await veranstalterService.createVeranstalter(payload)
+    async function createVeranstalter(payload: VeranstalterPayload): Promise<number> {
+        const id = await veranstalterService.createVeranstalter(payload)
         await loadVeranstalter(true)
+        return id
     }
 
     async function updateVeranstalter(id: number, payload: VeranstalterPayload): Promise<void> {
         await veranstalterService.updateVeranstalter(id, payload)
+        await loadVeranstalter(true)
+    }
+
+    async function uploadBild(id: number, picture: File): Promise<void> {
+        await veranstalterService.uploadBild(id, picture)
+        await loadVeranstalter(true)
+    }
+
+    async function deleteBild(id: number): Promise<void> {
+        await veranstalterService.deleteBild(id)
         await loadVeranstalter(true)
     }
 
@@ -93,6 +104,8 @@ export const useVeranstalterStore = defineStore('veranstalter', () => {
         search: searchVeranstalter,
         create: createVeranstalter,
         update: updateVeranstalter,
+        uploadBild,
+        deleteBild,
         remove: deleteVeranstalter
     }
 })

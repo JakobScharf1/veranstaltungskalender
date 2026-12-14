@@ -24,4 +24,6 @@ export type StammdatenPayload = {
 
 export type Stammdaten = StammdatenPayload & {
     id: number
+    picture_url?: string | null
+    thumbnail_url?: string | null
 }

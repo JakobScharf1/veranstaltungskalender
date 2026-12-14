@@ -3,10 +3,11 @@ import FormDialog from '@/admin/components/common/FormDialog.vue'
 import FormField from '@/admin/components/common/FormField.vue'
 import IconInputField from '@/admin/components/common/IconInputField.vue'
 import SocialLinkFields from '@/admin/components/common/SocialLinkFields.vue'
+import BildUpload from '@/admin/components/common/BildUpload.vue'
 import { useFormState } from '@/admin/composables/useFormState'
 import { createStammdatenForm, toStammdatenPayload, validateStammdatenForm } from '@/admin/forms/stammdatenForm'
 import type { Stammdaten, StammdatenPayload } from '@/types'
-import { watch } from 'vue'
+import { ref, watch } from 'vue'
 
 /** Formular für Orte und Veranstalter – beide haben laut API dieselben Felder. */
 const props = defineProps<{
@@ -19,18 +20,24 @@ const props = defineProps<{
 const visible = defineModel<boolean>('visible', { required: true })
 
 const emit = defineEmits<{
-    save: [payload: StammdatenPayload]
+    save: [payload: StammdatenPayload, picture: File | null, deletePicture: boolean]
 }>()
 
+const picture = ref<File | null>(null)
+const deletePicture = ref(false)
 const { form, errors, reset, submit } = useFormState(() => createStammdatenForm(props.item), validateStammdatenForm)
 
 watch(visible, (isOpen) => {
-    if (isOpen) reset()
+    if (isOpen) {
+        reset()
+        picture.value = null
+        deletePicture.value = false
+    }
 })
 
 function onSubmit(): void {
     if (submit()) {
-        emit('save', toStammdatenPayload(form.value))
+        emit('save', toStammdatenPayload(form.value), picture.value, deletePicture.value)
     }
 }
 </script>
@@ -47,6 +54,15 @@ function onSubmit(): void {
 
         <FormField id="stammdaten-info" label="Beschreibung">
             <Textarea id="stammdaten-info" v-model="form.info" rows="4" autoResize fluid />
+        </FormField>
+
+        <FormField id="stammdaten-bild" label="Bild">
+            <BildUpload
+                v-model="picture"
+                v-model:delete-picture="deletePicture"
+                :picture-url="item?.picture_url ?? item?.picture"
+                :thumbnail-url="item?.thumbnail_url"
+            />
         </FormField>
 
         <Divider align="left"><span class="font-semibold">Adresse</span></Divider>

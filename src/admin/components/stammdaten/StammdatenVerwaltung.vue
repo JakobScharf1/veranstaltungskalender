@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AdminListCard from '@/admin/components/common/AdminListCard.vue'
+import BildVorschau from '@/admin/components/common/BildVorschau.vue'
 import RowActions from '@/admin/components/common/RowActions.vue'
 import SocialLinkButtons from '@/admin/components/common/SocialLinkButtons.vue'
 import { desktopOnlyColumn, tableDefaults } from '@/admin/config/table'
@@ -25,11 +26,33 @@ onMounted(() => {
     void run(() => props.store.load(true))
 })
 
-function onSave(payload: StammdatenPayload): void {
+function onSave(payload: StammdatenPayload, picture: File | null, deletePicture: boolean): void {
     const item = selected.value
-    const action = item ? () => props.store.update(item.id, payload) : () => props.store.create(payload)
 
-    void save(() => run(action, `${props.einzahl} wurde gespeichert.`))
+    void save(async () => {
+        let createdId: number | null = null
+        const saved = await run(async () => {
+            if (item) {
+                await props.store.update(item.id, payload)
+            } else {
+                createdId = await props.store.create(payload)
+            }
+        }, `${props.einzahl} wurde gespeichert.`)
+
+        if (saved && (picture || deletePicture)) {
+            const id = item?.id ?? createdId
+            if (id !== null) {
+                const updatePicture = picture
+                    ? () => props.store.uploadBild(id, picture)
+                    : () => props.store.deleteBild(id)
+                const successMessage = picture ? 'Bild wurde hochgeladen.' : 'Bild wurde gelöscht.'
+                const updated = await run(updatePicture, successMessage)
+                if (!updated && deletePicture && !picture) return false
+            }
+        }
+
+        return saved
+    })
 }
 
 function onDelete(item: Stammdaten): void {
@@ -60,6 +83,18 @@ function formatAdresse(item: Stammdaten): string {
             @page="run(() => store.loadPage($event.first, $event.rows))"
         >
             <template #empty>Keine {{ titel }} vorhanden.</template>
+
+            <Column header="Bild" class="w-20">
+                <template #body="{ data }: { data: Stammdaten }">
+                    <BildVorschau
+                        v-if="data.thumbnail_url || data.picture_url || data.picture"
+                        :src="data.thumbnail_url ?? data.picture_url ?? data.picture ?? ''"
+                        :src-full="data.picture_url ?? data.picture ?? data.thumbnail_url"
+                        :alt="`Bild von ${data.bezeichnung}`"
+                    />
+                    <span v-else class="text-muted-color">-</span>
+                </template>
+            </Column>
 
             <Column header="Bezeichnung">
                 <template #body="{ data }: { data: Stammdaten }">

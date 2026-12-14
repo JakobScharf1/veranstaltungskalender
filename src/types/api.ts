@@ -44,7 +44,9 @@ export type ResourceStore<TEntity, TCreate, TUpdate = TCreate> = {
     load: (force?: boolean) => Promise<void>
     loadPage: (first: number, rows: number) => Promise<void>
     search: (query: string | null) => Promise<void>
-    create: (payload: TCreate) => Promise<void>
+    create: (payload: TCreate) => Promise<number>
+    uploadBild: (id: number, picture: File) => Promise<void>
+    deleteBild: (id: number) => Promise<void>
     update: (id: number, payload: TUpdate) => Promise<void>
     remove: (id: number) => Promise<void>
 }

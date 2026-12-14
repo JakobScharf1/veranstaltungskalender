@@ -8,7 +8,7 @@ export function createStammdatenForm(item: Stammdaten | null): StammdatenForm {
         bezeichnung: item?.bezeichnung ?? '',
         bezeichnung_alternativ: item?.bezeichnung_alternativ ?? '',
         info: item?.info ?? '',
-        // Bild-Upload folgt – bestehender Wert wird beim Speichern unverändert übernommen
+        // Bestehende Bild-URL beim Speichern erhalten; Datei-Upload erfolgt separat.
         picture: item?.picture ?? '',
         tel: item?.tel ?? '',
         email: item?.email ?? '',

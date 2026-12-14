@@ -77,7 +77,7 @@ function removePicture(): void {
     <div class="flex flex-col gap-3">
         <div class="flex flex-col gap-3 md:flex-row">
             <div class="flex flex-wrap items-center gap-3">
-                <BildVorschau v-if="previewUrl" :src="previewUrl" :src-full="fullPreviewUrl" alt="Vorschau des Veranstaltungsbilds" :size="64" />
+                <BildVorschau v-if="previewUrl" :src="previewUrl" :src-full="fullPreviewUrl" alt="Bildvorschau" :size="64" />
                 <div v-else class="flex h-16 w-16 items-center justify-center rounded-md bg-emphasis text-muted-color" aria-hidden="true">
                     <i class="pi pi-image text-xl" />
                 </div>
