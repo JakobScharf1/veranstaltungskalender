@@ -15,6 +15,11 @@ export type Termin = {
     info?: string | null
 }
 
+export type TerminCountByDay = {
+    date: string
+    count: number
+}
+
 export type TerminSerie = {
     id: number
     veranstaltung: Ereignis

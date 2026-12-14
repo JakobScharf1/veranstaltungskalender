@@ -1,10 +1,16 @@
-import type { PaginationQuery, QueryParams, ResourceCollectionResponse, Termin, TerminCreatePayload, TerminQuery, TerminSerie, TerminSerieCreatePayload, TerminSerieUpdatePayload, TerminUpdatePayload } from '@/types'
+import type { PaginationQuery, QueryParams, ResourceCollectionResponse, Termin, TerminCountByDay, TerminCreatePayload, TerminQuery, TerminSerie, TerminSerieCreatePayload, TerminSerieUpdatePayload, TerminUpdatePayload } from '@/types'
 import { apiClient } from './api/client'
 import { useAuthStore } from '@/store/auth'
 
 export const terminService = {
     getTermine(query?: TerminQuery & PaginationQuery & QueryParams): Promise<ResourceCollectionResponse<Termin>> {
         return apiClient.get('/termine', query)
+    },
+    getTermineUnpaged(query?: TerminQuery & PaginationQuery & QueryParams): Promise<{ data: Termin[] }> {
+        return apiClient.get('/termine', { ...query, pagination: false })
+    },
+    getTerminCountsByDay(from: string, to: string): Promise<{ data: TerminCountByDay[] }> {
+        return apiClient.get('/termine/counts-by-day', { from, to })
     },
     searchTermine(q: string): Promise<ResourceCollectionResponse<Termin>> {
         const auth = useAuthStore()

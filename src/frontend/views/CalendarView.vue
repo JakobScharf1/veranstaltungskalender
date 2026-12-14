@@ -8,10 +8,13 @@
             <Button icon="fa-solid fa-chevron-right" text rounded aria-label="Nächster Monat" @click="nextMonth" />
         </div>
 
-        <div v-if="loading" class="loading-state">
+        <div v-if="monthLoading" class="loading-state" role="status">
             <ProgressSpinner />
             <p>Daten werden geladen...</p>
         </div>
+        <Message v-else-if="monthError" severity="error" :closable="false">
+            Die Kalenderdaten konnten nicht geladen werden.
+        </Message>
 
         <!-- Wochentag-Header -->
         <div v-else class="kalender-grid">
@@ -29,30 +32,35 @@
                 class="kalender-tag"
                 :class="{
                     heute: isHeute(tag),
-                    'hat-events': getEvents(tag).length > 0
+                    'hat-events': getCount(tag) > 0
                 }"
-                :role="getEvents(tag).length > 0 ? 'button' : undefined"
-                :tabindex="getEvents(tag).length > 0 ? 0 : undefined"
-                :aria-label="getEvents(tag).length > 0 ? `${tag}. - ${getEvents(tag).length} Termine anzeigen` : undefined"
-                @click="getEvents(tag).length > 0 && openDay(tag)"
-                @keydown.enter.prevent="getEvents(tag).length > 0 && openDay(tag)"
-                @keydown.space.prevent="getEvents(tag).length > 0 && openDay(tag)"
+                :role="getCount(tag) > 0 ? 'button' : undefined"
+                :tabindex="getCount(tag) > 0 ? 0 : undefined"
+                :aria-label="getCount(tag) > 0 ? `${tag}. - ${getCount(tag)} Termine anzeigen` : undefined"
+                @click="getCount(tag) > 0 && openDay(tag)"
+                @keydown.enter.prevent="getCount(tag) > 0 && openDay(tag)"
+                @keydown.space.prevent="getCount(tag) > 0 && openDay(tag)"
             >
                 <span class="tag-nummer">{{ tag }}</span>
-                <div class="event-dots">
-                    <template v-for="(event, i) in getEvents(tag).slice(0, 3)" :key="i">
-                        <div v-if="event.allday" class="event-pill" v-tooltip.bottom="event.veranstaltung.titel">G</div>
-                        <div v-else class="event-dot" v-tooltip.bottom="event.veranstaltung.titel"></div>
-                    </template>
-                    <span v-if="getEvents(tag).length > 3" class="event-mehr"> +{{ getEvents(tag).length - 3 }} </span>
+                <div v-if="getCount(tag) > 0" class="event-dots" :aria-label="`${getCount(tag)} Termine`">
+                    <span v-for="index in Math.min(getCount(tag), 3)" :key="index" class="event-dot"></span>
+                    <span v-if="getCount(tag) > 3" class="event-mehr">+{{ getCount(tag) - 3 }}</span>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- Detail Drawer für einen Tag -->
-    <Drawer v-model:visible="drawerVisible" :header="drawerHeader" position="right" class="w-full sm:w-[26rem]">
-        <div class="drawer-events">
+    <Drawer v-model:visible="drawerVisible" :header="drawerHeader" position="right" class="calendar-day-drawer">
+        <div v-if="dayLoading" class="loading-state" role="status">
+            <ProgressSpinner />
+            <p>Termine werden geladen...</p>
+        </div>
+        <Message v-else-if="dayError" severity="error" :closable="false">
+            Die Termine für diesen Tag konnten nicht geladen werden.
+        </Message>
+        <p v-else-if="selectedEvents.length === 0" class="text-center py-4">Für diesen Tag sind keine Termine vorhanden.</p>
+        <div v-else class="drawer-events">
             <TerminCard v-for="event in selectedEvents" :key="event.id" :item="event" />
         </div>
     </Drawer>
@@ -60,22 +68,25 @@
 
 <script setup lang="ts">
 import TerminCard from '@/frontend/components/TerminCard.vue'
-import { fetchAllResourceItems } from '@/services/api/resourceCollection'
 import { terminService } from '@/services/terminService'
 import type { Termin } from '@/types'
-import { getMonthRange, toApiDateTime, toDateKey } from '@/utils/date'
-import { computed, onMounted, ref, watch } from 'vue'
+import { toApiDateTime, toDateKey } from '@/utils/date'
+import { computed, ref, watch } from 'vue'
 
-const loading = ref(true)
-
-const events = ref<Termin[]>([])
+const monthLoading = ref(true)
+const monthError = ref(false)
+const dayCounts = ref<Record<string, number>>({})
 const heute = new Date()
 const currentYear = ref(heute.getFullYear())
 const currentMonth = ref(heute.getMonth()) // 0-basiert
 
 const drawerVisible = ref(false)
 const selectedEvents = ref<Termin[]>([])
-const selectedDay = ref<number | null>(null)
+const selectedDay = ref<string | null>(null)
+const dayLoading = ref(false)
+const dayError = ref(false)
+let monthRequestId = 0
+let dayRequestId = 0
 
 const wochentage = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
 
@@ -95,19 +106,12 @@ const firstDayOffset = computed(() => {
 
 const drawerHeader = computed(() => {
     if (!selectedDay.value) return ''
-    return new Date(currentYear.value, currentMonth.value, selectedDay.value).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })
+    return new Date(`${selectedDay.value}T00:00:00`).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })
 })
 
-function isEventOnDay(event: Termin, day: number): boolean {
-    const dayKey = toDateKey(new Date(currentYear.value, currentMonth.value, day))
-    const startKey = toDateKey(event.start)
-    const endKey = toDateKey(event.ende ?? event.start)
-
-    return dayKey >= startKey && dayKey <= endKey
-}
-
-function getEvents(day: number): Termin[] {
-    return events.value.filter((event) => isEventOnDay(event, day))
+function getCount(day: number): number {
+    const dateKey = toDateKey(new Date(currentYear.value, currentMonth.value, day))
+    return dayCounts.value[dateKey] ?? 0
 }
 
 function isHeute(day: number): boolean {
@@ -115,6 +119,7 @@ function isHeute(day: number): boolean {
 }
 
 function prevMonth() {
+    closeDayDrawer()
     if (currentMonth.value === 0) {
         currentMonth.value = 11
         currentYear.value--
@@ -124,6 +129,7 @@ function prevMonth() {
 }
 
 function nextMonth() {
+    closeDayDrawer()
     if (currentMonth.value === 11) {
         currentMonth.value = 0
         currentYear.value++
@@ -132,35 +138,62 @@ function nextMonth() {
     }
 }
 
-function openDay(day: number) {
-    selectedDay.value = day
-    selectedEvents.value = getEvents(day)
-    drawerVisible.value = true
+function closeDayDrawer(): void {
+    dayRequestId++
+    drawerVisible.value = false
+    selectedDay.value = null
+    selectedEvents.value = []
+    dayLoading.value = false
+    dayError.value = false
 }
 
-async function loadEvents(): Promise<void> {
-    loading.value = true
+async function openDay(day: number): Promise<void> {
+    const date = new Date(currentYear.value, currentMonth.value, day)
+    const dateKey = toDateKey(date)
+    const requestId = ++dayRequestId
+    selectedDay.value = dateKey
+    selectedEvents.value = []
+    dayError.value = false
+    dayLoading.value = true
+    drawerVisible.value = true
 
-    // Mehrtägige Termine aus dem Vormonat sollen ebenfalls erscheinen
-    const start = toApiDateTime(new Date(currentYear.value, currentMonth.value - 1, 1))
-    const { ende } = getMonthRange(currentYear.value, currentMonth.value)
-
+    const start = toApiDateTime(new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0))
+    const ende = toApiDateTime(new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59))
     try {
-        events.value = await fetchAllResourceItems(terminService.getTermine, { start, ende })
+        const response = await terminService.getTermineUnpaged({ start, ende })
+        if (requestId === dayRequestId) selectedEvents.value = response.data
     } catch {
-        events.value = []
+        if (requestId === dayRequestId) dayError.value = true
     } finally {
-        loading.value = false
+        if (requestId === dayRequestId) dayLoading.value = false
     }
 }
 
-onMounted(() => {
-    void loadEvents()
-})
+async function loadDayCounts(): Promise<void> {
+    const requestId = ++monthRequestId
+    const from = toDateKey(new Date(currentYear.value, currentMonth.value, 1))
+    const to = toDateKey(new Date(currentYear.value, currentMonth.value + 1, 0))
+    monthLoading.value = true
+    monthError.value = false
+
+    try {
+        const response = await terminService.getTerminCountsByDay(from, to)
+        if (requestId !== monthRequestId) return
+
+        dayCounts.value = Object.fromEntries(response.data.map(({ date, count }) => [date, count]))
+    } catch {
+        if (requestId === monthRequestId) {
+            dayCounts.value = {}
+            monthError.value = true
+        }
+    } finally {
+        if (requestId === monthRequestId) monthLoading.value = false
+    }
+}
 
 watch([currentYear, currentMonth], () => {
-    void loadEvents()
-})
+    void loadDayCounts()
+}, { immediate: true })
 </script>
 
 <style scoped>
@@ -338,5 +371,17 @@ watch([currentYear, currentMonth], () => {
     line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
+}
+</style>
+
+<style>
+.p-drawer.calendar-day-drawer {
+    width: 100vw !important;
+}
+
+@media (min-width: 992px) {
+    .p-drawer.calendar-day-drawer {
+        width: clamp(20rem, 30vw, 40rem) !important;
+    }
 }
 </style>

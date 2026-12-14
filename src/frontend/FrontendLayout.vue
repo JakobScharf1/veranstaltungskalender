@@ -11,7 +11,8 @@
 import { IS_MOBILE } from '@/frontend/keys'
 import CalendarView from '@/frontend/views/CalendarView.vue'
 import TimeLine from '@/frontend/views/TimeLine.vue'
-import { onBeforeUnmount, onMounted, provide, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 type Ansicht = 'list' | 'calendar'
 
@@ -22,7 +23,29 @@ const VIEW_OPTIONS: { label: string; val: Ansicht }[] = [
     { label: 'Kalender', val: 'calendar' }
 ]
 
-const selectedView = ref<Ansicht>('list')
+const route = useRoute()
+const router = useRouter()
+
+const selectedView = computed<Ansicht>({
+    get: () => (route.query.layout === 'cal' || route.query.layout === 'calendar' ? 'calendar' : 'list'),
+    set: (view) => {
+        const layout = view === 'calendar' ? 'cal' : 'list'
+        if (route.query.layout === layout) return
+
+        void router.replace({ query: { ...route.query, layout } })
+    }
+})
+
+watch(
+    () => route.query.layout,
+    (layout) => {
+        if (layout === 'list' || layout === 'cal') return
+
+        const normalizedLayout = layout === 'calendar' ? 'cal' : 'list'
+        void router.replace({ query: { ...route.query, layout: normalizedLayout } })
+    },
+    { immediate: true }
+)
 
 const isMobile = ref(window.innerWidth <= MOBILE_BREAKPOINT_PX)
 provide(IS_MOBILE, isMobile)
